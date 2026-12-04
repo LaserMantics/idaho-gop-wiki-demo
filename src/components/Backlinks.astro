@@ -1,0 +1,16 @@
+---
+import { backlinks, pathFor } from '../lib/data';
+import { url } from '../lib/url';
+import { unitTypeLabel } from '../lib/format';
+interface Props { id: string; limit?: number }
+const { id, limit = 60 } = Astro.props;
+const all = backlinks(id);
+const shown = all.slice(0, limit);
+---
+{all.length > 0 && (
+  <section class="backlinks" id="backlinks" aria-labelledby="backlinks-h">
+    <h2 id="backlinks-h">What links here</h2>
+    <p class="section-note">{all.length} page{all.length === 1 ? '' : 's'} in the record reference this one{all.length > limit && ` (first ${limit} shown)`}. Computed from the data.</p>
+    <ul>{shown.map((b) => <li><a href={url(pathFor(b.id, b.type))}>{b.name}</a> <small>{b.type === 'person' ? 'Person' : b.type === 'dispute' ? 'Dispute' : unitTypeLabel[b.type ?? ''] ?? b.type}</small></li>)}</ul>
+  </section>
+)}

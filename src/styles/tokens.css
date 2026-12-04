@@ -1,0 +1,30 @@
+/* Spine design tokens. Palette = Gem State Photos tokens (concepts/round3-wiki/README.md). Do not add brand colors.
+   Contrast notes (WCAG 2.x, checked): ink-3 #6E6D62 on paper 4.75:1 (AA body) but 4.39 on paper-2 -> use ink-2 there;
+   amber-2 on paper 6.5:1; sage/dust are < 4.5 on paper -> decorative only (rules, dots, borders);
+   dust on spine 4.75:1 (OK for small caps labels); amber on spine 2.8:1 -> never for text on the spine. */
+@font-face { font-family: "Instrument Serif"; src: url("../assets/fonts/InstrumentSerif-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("../assets/fonts/InstrumentSerif-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("../assets/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Serif Fallback"; src: local("Times New Roman"), local("Liberation Serif"), local("Georgia"); size-adjust: 92%; ascent-override: 96%; descent-override: 26%; }
+@font-face { font-family: "Sans Fallback"; src: local("Arial"), local("Liberation Sans"), local("Helvetica"); size-adjust: 102%; ascent-override: 92%; descent-override: 24%; }
+
+:root {
+  /* paper */
+  --paper: #F7F4EE; --paper-2: #EFEBE3; --paper-3: #E4DDD2;
+  /* ink */
+  --ink: #1F211C; --ink-2: #3D3E36; --ink-3: #6E6D62;
+  /* accents */
+  --amber: #8C5A2B; --amber-2: #7A4E25; --sage: #6F8168; --dust: #6F8FA3;
+  /* on dark (spine) */
+  --on-dark: #F7F4EE; --on-dark-2: #EFE8DC;
+  --line: rgba(31, 33, 28, .12); --line-strong: rgba(31, 33, 28, .22);
+  --line-dark: rgba(247, 244, 238, .10);
+  --scrim: rgba(20, 18, 14, .55);
+  --serif: "Instrument Serif", "Serif Fallback", Georgia, serif;
+  --sans: "Geist", "Sans Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease: cubic-bezier(.19, 1, .22, 1);
+  --spine-w: 15.25rem;
+  --gutter: clamp(1.2rem, 4vw, 3.2rem);
+  --measure: 44rem;
+  --wide: 78rem;
+}

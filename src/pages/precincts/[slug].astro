@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import UnitArticle from '../../components/UnitArticle.astro';
+import { units, slugOf } from '../../lib/data';
+import type { UnitPage } from '../../lib/types';
+export function getStaticPaths() {
+  return units('precinct' as any).map((u) => ({ params: { slug: slugOf(u.id) }, props: { u } }));
+}
+const { u } = Astro.props as { u: UnitPage };
+const sectionKey = 'counties';
+---
+<Base title={u.name} section={sectionKey} description={`${u.name}: officers and seats on record, each with its source and as-of date.`}>
+  <UnitArticle u={u} />
+</Base>

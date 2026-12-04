@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RosterTable from '../../components/RosterTable.astro';
+import { allTerms, people, db } from '../../lib/data';
+import { fmtDate } from '../../lib/format';
+const terms = allTerms().filter((t) => t.person_id).sort((a, b) => (a.person_name ?? '').localeCompare(b.person_name ?? ''));
+const m = db().manifest;
+---
+<Base title="People" section="people" description="Every person on record in the Idaho Republican Party directory, with role, unit, region, and source.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'People' }]} />
+  <section class="hero" style="padding-bottom:0">
+    <p class="kicker">Roster</p>
+    <h1>People</h1>
+    <p class="lede">{people().length.toLocaleString('en-US')} people holding {terms.length.toLocaleString('en-US')} recorded roles. Filter by region, county, district, role, or level; click a column to sort. Data as of {fmtDate(m.as_of)}.</p>
+  </section>
+  <div class="prose wide">
+    <RosterTable id="people-roster" caption="All named roles on record" terms={terms} facets={['region', 'county', 'district', 'role', 'level', 'status']} />
+  </div>
+</Base>

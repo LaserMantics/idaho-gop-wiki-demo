@@ -1,0 +1,213 @@
+---
+// Generic unit article (county, region, legislative district, state party, committee/auxiliary, elected office).
+import Breadcrumbs from './Breadcrumbs.astro';
+import Masthead, { type MastFact } from './Masthead.astro';
+import LocatorMap from './LocatorMap.astro';
+import { mapForUnit } from '../lib/geo';
+import ChapterBar from './ChapterBar.astro';
+import ListTable, { type Row } from './ListTable.astro';
+import DisputeCard from './DisputeCard.astro';
+import SeeAlso from './SeeAlso.astro';
+import Backlinks from './Backlinks.astro';
+import Footnotes from './Footnotes.astro';
+import { db, pathFor, unit as getUnit, exists, units as allUnits, unitSection } from '../lib/data';
+import { Notes } from '../lib/notes';
+import { url } from '../lib/url';
+import { fmtDate, statusLabel, unitTypeLabel, md, flagLabel } from '../lib/format';
+import { srcCell, esc, refs } from '../lib/html';
+import type { UnitPage, Term, DisputePage } from '../lib/types';
+interface Props { u: UnitPage }
+const { u } = Astro.props;
+const disputePages = u.disputes.map((d) => db().disputes.get(d.id)).filter((d): d is DisputePage => Boolean(d));
+const countySources = (u.counties ?? []).map((c) => getUnit(c.id)?.sources ?? {});
+const notes = new Notes({ ...Object.assign({}, ...countySources, ...disputePages.map((d) => d.sources)), ...u.sources });
+
+const officers = u.terms;
+const elected = u.elected_terms ?? [];
+const pcs = u.precinct_terms ?? [];
+// register footnotes in display order
+const nums = new Map<string, number[]>();
+for (const t of [...officers, ...elected, ...pcs]) nums.set(t.id, notes.add(t.source_ids.slice(0, 1)));
+// region: chairs of member counties (computed from county pages)
+const countyRows = (u.counties ?? []).map((c) => {
+  const cu = getUnit(c.id);
+  const chair = cu?.terms.find((t) => /^chair(man|woman)?$/i.test(t.role_title));
+  if (chair) nums.set(chair.id, notes.add(chair.source_ids.slice(0, 1)));
+  return { c, cu, chair };
+});
+const shownLinks = u.links.filter((l) => (l.source_ids ?? []).length > 0);
+const linkNums = shownLinks.map((l) => notes.add(l.source_ids.slice(0, 1)));
+const fac = u.faction_notes ?? null;
+const facNums = fac ? notes.add(fac.source_ids) : [];
+disputePages.forEach((d) => { (d.sides ?? []).forEach((x) => notes.add(x.source_ids)); d.accounts.forEach((a) => notes.add(a.source_ids)); });
+
+const termRow = (t: Term, opts: { seat?: boolean } = {}): Row => ({
+  facets: { status: statusLabel[t.status] ?? t.status, role: t.role_title },
+  cells: [
+    ...(opts.seat ? [{ text: t.seat ?? '—', sort: (t.seat ?? '').replace(/\D+/g, '').padStart(6, '0') + (t.seat ?? '') }] : []),
+    { text: t.role_title },
+    t.person_id && exists(t.person_id)
+      ? { text: t.person_name ?? '', href: pathFor(t.person_id), sort: t.person_name ?? '' }
+      : { text: t.status === 'vacant' ? 'Vacant' : 'Not recorded', muted: true, sort: '~' },
+    { text: statusLabel[t.status] ?? t.status, html: `${esc(statusLabel[t.status] ?? t.status)}${t.flags.filter((f) => f !== 'start_date_unknown').map((f) => ` <span class="badge badge--flag">${esc(flagLabel[f] ?? f)}</span>`).join('')}` },
+    { text: t.start_date ? fmtDate(t.start_date) : 'unknown', sort: t.start_date ?? '', muted: !t.start_date },
+    { text: '', html: srcCell(t.source_ids, notes.sources, t.as_of, nums.get(t.id)) },
+  ],
+});
+const cols = [{ label: 'Role' }, { label: 'Name' }, { label: 'Status' }, { label: 'Start' }, { label: 'Source', nosort: true }];
+
+const typeKicker: Record<string, string> = {
+  county: 'County central committee', region: 'Party region', legislative_district: 'Legislative district',
+  state_party: 'State party', auxiliary: 'Auxiliary organization', auxiliary_chapter: 'Auxiliary chapter',
+  elected_body: 'Elected office', executive_committee: 'Committee',
+};
+const chairT = officers.find((t) => /^(chair|chairman|chairwoman|region chair|president)$/i.test(t.role_title)) ?? officers[0];
+const facts: MastFact[] = [];
+if (u.region) facts.push({ label: 'Region', value: u.region.name, href: pathFor(u.region.id, 'region') });
+if (u.parent && !u.region) facts.push({ label: 'Part of', value: u.parent.name, href: exists(u.parent.id) ? pathFor(u.parent.id, u.parent.type) : undefined });
+if (chairT) facts.push({ label: chairT.role_title, value: chairT.person_name ?? (chairT.status === 'vacant' ? 'Vacant' : 'Not recorded'), href: chairT.person_id && exists(chairT.person_id) ? pathFor(chairT.person_id) : undefined, nums: nums.get(chairT.id), asOf: chairT.as_of });
+if (u.counties?.length) facts.push({ label: 'Counties', value: String(u.counties.length) });
+facts.push({ label: 'Seats on record', value: `${u.counts.named} named / ${u.counts.seats}` });
+if (u.counts.vacant || u.counts.unknown) facts.push({ label: 'Vacant · unknown', value: `${u.counts.vacant} · ${u.counts.unknown}` });
+facts.push({ label: 'As of', value: fmtDate(u.as_of) });
+
+const mono = u.unit_type === 'region' ? (u.name.replace('Region ', '')) : u.unit_type === 'legislative_district' ? String(u.number ?? '') :
+  u.name.replace(/ County$/, '').split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('') || u.name[0];
+
+const chapters = [
+  officers.length && { id: 'officers', label: u.unit_type === 'elected_body' ? 'Officeholders' : 'Officers' },
+  countyRows.length && { id: 'counties', label: 'Counties' },
+  elected.length && { id: 'legislators', label: u.unit_type === 'elected_body' ? 'Officeholders' : 'Legislators' },
+  pcs.length && { id: 'precincts', label: 'Precinct committee' },
+  u.children.length && !countyRows.length && { id: 'children', label: 'Units' },
+  ((u.related ?? []).length || u.area_note) && { id: 'related', label: 'Auxiliary chapters' },
+  u.links.length && { id: 'accounts', label: 'Official accounts' },
+  fac && { id: 'faction-notes', label: 'Faction notes' },
+  (disputePages.length || (u.election_notes_md && !fac)) && { id: 'disputes', label: 'Disputes' },
+  u.gaps.length && { id: 'gaps', label: 'Gaps' },
+  { id: 'see-also', label: 'See also' },
+  { id: 'sources', label: 'Sources' },
+].filter(Boolean) as { id: string; label: string }[];
+
+// see also: siblings (same region / same parent / same type), parent
+const sibs = allUnits(u.unit_type).filter((x) => x.id !== u.id && (u.region ? x.region?.id === u.region.id : x.parent?.id === u.parent?.id));
+const seeAlso = [
+  ...(u.parent && exists(u.parent.id) ? [{ href: pathFor(u.parent.id, u.parent.type), label: u.parent.name, kind: 'Parent' }] : []),
+  ...sibs.slice(0, 12).map((x) => ({ href: pathFor(x.id, x.unit_type), label: x.name, kind: unitTypeLabel[x.unit_type] })),
+  { href: `${unitSection(u.unit_type)}/`, label: `All ${(unitTypeLabel[u.unit_type] ?? 'units').toLowerCase()}s`, kind: 'Index' },
+];
+const sectionLabel: Record<string, string> = { precincts: 'Counties', counties: 'Counties', regions: 'Regions', districts: 'Legislative districts', organizations: 'Party & auxiliaries', offices: 'Elected officials' };
+const sec = unitSection(u.unit_type);
+const crumbs = [{ label: 'Portal', href: '' }, { label: sectionLabel[sec], href: sec === 'offices' ? 'elected/' : sec === 'precincts' ? 'counties/' : `${sec}/` },
+  ...u.breadcrumb.filter((b) => exists(b.id) && getUnit(b.id)?.unit_type !== 'state_party' && b.id !== u.id).map((b) => ({ label: b.name, href: pathFor(b.id, b.type) })), { label: u.name }];
+const mapSel = mapForUnit(u);
+const dek = u.unit_type === 'county' ? `Republican central committee for ${u.name}${u.region ? `, in ${u.region.name}` : ''}.`
+  : u.unit_type === 'region' ? `${u.counties?.length ?? 0} counties under the state party rules (Art. III, Sec. 1).`
+  : u.unit_type === 'legislative_district' ? `District committee and Republican legislators on record for LD ${u.number}.`
+  : u.unit_type === 'precinct' ? `Precinct committee seat${u.parent ? ` in ${u.parent.name}` : ''}.`
+  : null;
+---
+<Breadcrumbs items={crumbs} />
+<Masthead kicker={typeKicker[u.unit_type] ?? 'Unit'} title={u.name} dek={dek} monogram={mono} facts={facts}
+  badges={u.flags.map((f) => flagLabel[f] ?? f)}>{mapSel && <LocatorMap slot="map" sel={mapSel} />}</Masthead>
+<ChapterBar items={chapters} />
+<article class="prose">
+  {officers.length > 0 && (
+    <section id="officers">
+      <h2>{u.unit_type === 'elected_body' ? 'Officeholders' : u.unit_type === 'legislative_district' ? 'District committee' : 'Officers'}</h2>
+      <ListTable id="officers-table" caption={`Officers of ${u.name}`} search={officers.length > 12}
+        facets={officers.length > 12 ? [{ key: 'role', label: 'Role' }, { key: 'status', label: 'Status' }] : []}
+        columns={cols} rows={officers.map((t) => termRow(t))} />
+      {officers.some((t) => t.note) && (
+        <details><summary>Research notes for these seats</summary>
+          <ul class="small">{officers.filter((t) => t.note).map((t) => <li><strong>{t.role_title}{t.person_name && `, ${t.person_name}`}:</strong> {t.note}<Fragment set:html={refs(nums.get(t.id) ?? [])} /></li>)}</ul>
+        </details>
+      )}
+    </section>
+  )}
+  {countyRows.length > 0 && (
+    <section id="counties">
+      <h2>Counties</h2>
+      {u.rules_note && <div class="section-note"><Fragment set:html={md(u.rules_note)} /></div>}
+      <ListTable id="counties-table" caption={`Counties in ${u.name}`} search={false}
+        columns={[{ label: 'County' }, { label: 'County chair' }, { label: 'Seats named' }, { label: 'Source', nosort: true }]}
+        rows={countyRows.map(({ c, cu, chair }) => ({ cells: [
+          { text: c.name, href: pathFor(c.id, 'county') },
+          chair?.person_id ? { text: chair.person_name ?? '', href: pathFor(chair.person_id) } : { text: 'Not recorded', muted: true },
+          { text: cu ? `${cu.counts.named} / ${cu.counts.seats}` : '—', sort: cu?.counts.named ?? 0, num: true },
+          chair ? { text: '', html: srcCell(chair.source_ids, notes.sources, chair.as_of, nums.get(chair.id)) } : { text: '—' },
+        ] }))} />
+    </section>
+  )}
+  {elected.length > 0 && (
+    <section id="legislators">
+      <h2>{u.unit_type === 'elected_body' ? 'Officeholders' : 'Legislators (Republican, as recorded)'}</h2>
+      <ListTable id="legislators-table" caption={`Elected officials for ${u.name}`} search={false}
+        columns={cols} rows={elected.map((t) => termRow(t))} />
+    </section>
+  )}
+  {pcs.length > 0 && (
+    <section id="precincts">
+      <h2>Precinct committee</h2>
+      <p>{u.counts.precincts ?? pcs.length} precinct seats on record: {pcs.filter((t) => t.person_id).length} named, {pcs.filter((t) => t.status === 'vacant').length} vacant, {pcs.filter((t) => t.status === 'unknown').length} not recorded. The roster may be incomplete.</p>
+      <ListTable id="precinct-table" caption={`Precinct committeemen, ${u.name}`}
+        facets={[{ key: 'status', label: 'Status' }]}
+        columns={[{ label: 'Precinct' }, ...cols]} rows={pcs.map((t) => termRow(t, { seat: true }))} />
+    </section>
+  )}
+  {u.children.length > 0 && !countyRows.length && (
+    <section id="children">
+      <h2>Units</h2>
+      <ul class="cols" style="list-style:none;padding:0">
+        {u.children.filter((c) => exists(c.id) && c.name.trim()).map((c) => <li><a href={url(pathFor(c.id, c.type))}>{c.name}</a></li>)}
+      </ul>
+    </section>
+  )}
+  {((u.related ?? []).length > 0 || u.area_note) && (
+    <section id="related">
+      <h2>{u.unit_type === 'county' ? 'Auxiliary chapters in this county' : 'Related units'}</h2>
+      {u.area_note && <Fragment set:html={md(u.area_note)} />}
+      <ul class="cols" style="list-style:none;padding:0">
+        {(u.related ?? []).filter((r) => r.name.trim()).map((r) => <li>{exists(r.id) ? <a href={url(pathFor(r.id, r.type))}>{r.name}</a> : r.name}</li>)}
+      </ul>
+    </section>
+  )}
+  {shownLinks.length > 0 && (
+    <section id="accounts">
+      <h2>Official accounts</h2>
+      <ul class="linklist">
+        {shownLinks.map((l, i) => <li><span><span class="badge">{l.platform ?? l.kind}</span> <a href={l.url} rel="noopener">{l.handle ?? l.label}</a></span><Fragment set:html={srcCell(l.source_ids, notes.sources, l.as_of, linkNums[i]).replace('<br>', ' · ')} /></li>)}
+      </ul>
+    </section>
+  )}
+  {fac && (
+    <section id="faction-notes" class="faction">
+      <h2>Faction notes</h2>
+      <p class="section-note">Neutral research notes on factions and contested elections in this county, copied from the reviewed record. They describe what sources reported; this page does not take a side.</p>
+      {fac.participants.length > 0 && <>
+        <p class="small" style="margin-bottom:0">People named in these notes:</p>
+        <ul class="participants">{fac.participants.map((x) => <li>{exists(x.id) ? <a href={url(pathFor(x.id, x.type))}>{x.name}</a> : x.name}</li>)}</ul>
+      </>}
+      <Fragment set:html={md(fac.md)} />
+      <p class="fact-src">{facNums.length > 0 ? <>Sources: <Fragment set:html={refs(facNums)} />. </> : <>No source URL is cited in the underlying research note. </>}As of {fmtDate(fac.as_of)}.</p>
+    </section>
+  )}
+  {(disputePages.length > 0 || (u.election_notes_md && !fac)) && (
+    <section id="disputes">
+      <h2>Disputes &amp; contested elections</h2>
+      <p class="section-note">Accounts are attributed and shown side by side. This record does not reconcile them.</p>
+      {disputePages.map((d) => <DisputeCard d={d} notes={notes} />)}
+      {u.election_notes_md && !fac && <div class="dispute"><header><p class="kicker" style="margin:0">Research notes (neutral)</p></header><div style="padding:.9rem 1.1rem"><Fragment set:html={md(u.election_notes_md)} /></div></div>}
+    </section>
+  )}
+  {u.gaps.length > 0 && (
+    <section id="gaps">
+      <h2>Known gaps</h2>
+      <ul>{u.gaps.map((g) => <li>{g}</li>)}</ul>
+    </section>
+  )}
+  <SeeAlso items={seeAlso} />
+  <Backlinks id={u.id} />
+  <Footnotes notes={notes} />
+  <p class="section-note">Record id <code>{u.id}</code> · as of {fmtDate(u.as_of)}.</p>
+</article>

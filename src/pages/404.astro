@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+---
+<Base title="Page not found" noindex>
+  <section class="hero">
+    <p class="kicker">Not found</p>
+    <h1>This page isn’t in the record.</h1>
+    <p class="lede">It may have moved, or the entry may not exist yet. Try <a href={url('search/')}>search</a> or the <a href={url('index/')}>index</a>.</p>
+  </section>
+</Base>

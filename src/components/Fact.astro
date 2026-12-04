@@ -1,0 +1,12 @@
+---
+// A fact with its source link(s) and as-of date. Required on every fact.
+import type { SourcesMap } from '../lib/types';
+import { fmtDate } from '../lib/format';
+interface Props { ids: string[]; sources: SourcesMap; asOf: string | null | undefined; nums?: number[]; compact?: boolean }
+const { ids, sources, asOf, nums = [], compact = false } = Astro.props;
+const first = ids.map((i) => sources[i]).find(Boolean);
+---
+<span class="fact-src">
+  {first ? (first.url ? <a href={first.url} rel="noopener">{first.publisher}</a> : <span>{first.title ?? first.publisher}</span>) : <span>source missing</span>}{nums.length > 0 && nums.map((n) => <sup class="ref"><a href={`#fn-${n}`} aria-label={`Source ${n}`}>{n}</a></sup>)}
+  {!compact && <> · as of {fmtDate(asOf)}</>}{compact && <><br />as of {fmtDate(asOf)}</>}
+</span>

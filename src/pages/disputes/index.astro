@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ListTable from '../../components/ListTable.astro';
+import { disputes, pathFor, exists } from '../../lib/data';
+import { fmtDate } from '../../lib/format';
+import { link, esc } from '../../lib/html';
+const ds = disputes();
+const K: Record<string, string> = { lawsuit: 'Lawsuit', censure: 'Censure', internal_dispute: 'Internal dispute', other: 'Conflicting sources' };
+---
+<Base title="Disputes" section="disputes" description="Lawsuits, censures, and internal disputes recorded in the research files, each account attributed to its source.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Disputes' }]} />
+  <section class="hero" style="padding-bottom:0">
+    <p class="kicker">Recorded, not reconciled</p>
+    <h1>Disputes</h1>
+    <p class="lede">Lawsuits, censures, and contested accounts as the sources describe them. Each side is quoted and attributed; this record does not decide who is right.</p>
+  </section>
+  <div class="prose wide">
+    <ListTable id="disputes-index" caption="Recorded disputes" facets={[{ key: 'kind', label: 'Kind' }]}
+      columns={[{ label: 'Title' }, { label: 'Kind' }, { label: 'Began' }, { label: 'Involves', nosort: true }, { label: 'Accounts' }, { label: 'As of' }]}
+      rows={ds.map((d) => ({ facets: { kind: K[d.kind] ?? d.kind }, cells: [
+        { text: d.title, href: pathFor(d.id) },
+        { text: K[d.kind] ?? d.kind },
+        { text: fmtDate(d.date_start, '—'), sort: d.date_start ?? '' },
+        { text: '', html: d.subjects.map((s) => exists(s.id) ? link(pathFor(s.id, s.type), s.name) : esc(s.name)).join(', ') },
+        { text: String(d.accounts.length), num: true, sort: d.accounts.length },
+        { text: fmtDate(d.as_of), sort: d.as_of ?? '' },
+      ] }))} />
+  </div>
+</Base>

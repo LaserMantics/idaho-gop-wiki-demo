@@ -1,0 +1,15 @@
+{
+  "file": "terrain.jpg",
+  "bounds": {
+    "west": -119.95,
+    "south": 40.75,
+    "east": -110.05,
+    "north": 49.95,
+    "crs": "EPSG:3857",
+    "width": 3533,
+    "height": 5218,
+    "source": "CGIAR-CSI SRTM v4.1 (90 m), derived from NASA SRTM. Attribution: Jarvis, H.I., Reuter, Nelson, Guevara, 2008, CGIAR-CSI. NASA SRTM is public domain.",
+    "hydro": "Natural Earth 10m rivers and lakes (public domain)."
+  },
+  "note": "Image is stretched linearly in Web Mercator between bounds (as the demo's Leaflet imageOverlay does)."
+}

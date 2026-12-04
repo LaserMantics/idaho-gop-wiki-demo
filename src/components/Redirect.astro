@@ -1,0 +1,29 @@
+---
+// Static redirect page for an old URL: meta refresh + canonical + JS fallback + visible link. Base-path aware.
+import { url } from '../lib/url';
+interface Props { to: string; title: string; reason: string }
+const { to, title, reason } = Astro.props;
+const target = url(to);                                   // e.g. /idaho-gop-wiki-demo/people/ben-g-fuhriman/
+const canonical = new URL(target, Astro.site ?? 'https://example.invalid').href;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Moved: {title}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, follow" />
+  <meta http-equiv="refresh" content={`0; url=${target}`} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+  <script is:inline define:vars={{ target }}>location.replace(target + location.hash);</script>
+  <style is:inline>body{font:16px/1.5 system-ui,sans-serif;background:#F7F4EE;color:#1F211C;max-width:36rem;margin:15vh auto;padding:0 1.2rem}a{color:#7A4E25}</style>
+</head>
+<body>
+  <main>
+    <h1>This profile has moved</h1>
+    <p>The page now lives at <a href={target}>{title}</a>.</p>
+    <p><small>{reason}</small></p>
+  </main>
+</body>
+</html>

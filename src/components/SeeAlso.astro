@@ -1,0 +1,11 @@
+---
+import { url } from '../lib/url';
+interface Props { items: { href: string; label: string; kind?: string }[] }
+const { items } = Astro.props;
+---
+{items.length > 0 && (
+  <section class="see-also" id="see-also" aria-labelledby="see-also-h">
+    <h2 id="see-also-h">See also</h2>
+    <ul>{items.map((i) => <li><a href={url(i.href)}>{i.label}{i.kind && <small>{i.kind}</small>}</a></li>)}</ul>
+  </section>
+)}

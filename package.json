@@ -1,0 +1,32 @@
+{
+  "name": "idaho-gop-wiki-frontend",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "photos": "node scripts/prepare-photos.mjs && node scripts/build-maps.mjs",
+    "dev": "npm run photos && astro dev",
+    "dev:sample": "WIKI_DATA=sample npm run photos && WIKI_DATA=sample astro dev",
+    "build": "npm run photos && astro build",
+    "build:sample": "WIKI_DATA=sample npm run photos && WIKI_DATA=sample astro build",
+    "preview": "astro preview --port 4329 --host 127.0.0.1",
+    "check:paths": "node scripts/check-paths.mjs",
+    "check:html": "html-validate \"site-output/**/*.html\"",
+    "check:schema": "node scripts/validate-data.mjs",
+    "check:a11y": "node scripts/a11y.mjs",
+    "shots": "node scripts/screenshots.mjs",
+    "check": "npm run check:schema && npm run build && npm run check:paths && npm run check:html",
+    "maps": "node scripts/build-maps.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "html-validate": "^11.25.0",
+    "playwright": "^1.65.2",
+    "sharp": "^0.35.6"
+  }
+}

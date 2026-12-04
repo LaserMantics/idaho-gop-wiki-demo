@@ -1,0 +1,44 @@
+---
+// Neutral dispute / conflicting-sources block. Accounts side by side, each attributed; nothing reconciled.
+import type { DisputePage } from '../lib/types';
+import type { Notes } from '../lib/notes';
+import { url } from '../lib/url';
+import { pathFor, exists } from '../lib/data';
+import { fmtDate } from '../lib/format';
+interface Props { d: DisputePage; notes: Notes; link?: boolean; bare?: boolean }
+const { d, notes, link = true, bare = false } = Astro.props;
+const who = (r: { id: string; name: string; type?: string } | null | undefined, fallback: string) =>
+  r && exists(r.id) ? { href: url(pathFor(r.id, r.type)), name: r.name } : { href: null, name: r?.name ?? fallback };
+const sides = d.sides ?? [];
+const kind = { lawsuit: 'Lawsuit', censure: 'Censure', internal_dispute: 'Internal dispute', other: 'Conflicting sources' }[d.kind] ?? d.kind;
+---
+<article class="dispute" aria-label={`${kind}: ${d.title}`}>
+  {!bare && <header>
+    <p class="kicker" style="margin:0">{kind} · <span>{d.status === 'unreconciled' ? 'Unreconciled' : 'Resolved per source'}</span>{d.date_start && <> · {fmtDate(d.date_start)}</>}</p>
+    <h3>{link ? <a href={url(pathFor(d.id))}>{d.title}</a> : d.title}</h3>
+    <p class="neutral">{d.neutrality_note}</p>
+  </header>}
+  {sides.length > 0 && (
+    <>
+      <p class="kicker" style="margin:.8rem 1.1rem .3rem">Documented side{sides.length === 1 ? '' : 's'} · listed in record order, no priority</p>
+      <ul class="sides">
+        {sides.map((x) => { const a = who(x.actor, x.label); return (
+          <li>
+            <p class="lbl">{x.label}</p>
+            <p>{a.href ? <a href={a.href}>{a.name}</a> : <>{a.name}{!x.actor && <span class="small"> (named outlet)</span>}</>}
+              {notes.add(x.source_ids).map((n) => <sup class="ref"><a href={`#fn-${n}`} aria-label={`Source ${n}`}>{n}</a></sup>)}</p>
+          </li>
+        ); })}
+      </ul>
+    </>
+  )}
+  <ul class="accounts">
+    {d.accounts.map((a) => (
+      <li>
+        <p class="who">{a.actor && exists(a.actor.id) ? <a href={url(pathFor(a.actor.id, a.actor.type))}>{a.actor_name}</a> : a.actor_name} <span>· {a.kind.replace(/_/g, ' ')}{a.stance && a.stance !== 'n/a' && `, ${a.stance}`}{a.date && `, ${fmtDate(a.date)}`}</span></p>
+        <p>{a.text}{notes.add(a.source_ids).map((n) => <sup class="ref"><a href={`#fn-${n}`} aria-label={`Source ${n}`}>{n}</a></sup>)}</p>
+        <p class="fact-src">As of {fmtDate(a.as_of)}</p>
+      </li>
+    ))}
+  </ul>
+</article>

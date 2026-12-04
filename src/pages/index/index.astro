@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { units, people, disputes, pathFor } from '../../lib/data';
+import { url } from '../../lib/url';
+import { unitTypeLabel } from '../../lib/format';
+const groups: { title: string; id: string; items: { href: string; label: string; i?: string }[] }[] = [
+  { title: 'State party', id: 'state', items: units('state_party').map((u) => ({ href: pathFor(u.id, u.unit_type), label: u.name, i: `${u.counts.named} seats` })) },
+  { title: 'Regions', id: 'regions', items: units('region').map((u) => ({ href: pathFor(u.id, 'region'), label: u.name, i: `${u.counties?.length ?? 0} counties` })) },
+  { title: 'Counties', id: 'counties', items: units('county').sort((a, b) => a.name.localeCompare(b.name)).map((u) => ({ href: pathFor(u.id, 'county'), label: u.name, i: u.region?.name.replace('Region ', '') })) },
+  { title: 'Legislative districts', id: 'districts', items: units('legislative_district').map((u) => ({ href: pathFor(u.id, u.unit_type), label: `LD ${u.number}`, i: `${u.counts.named} named` })) },
+  { title: 'Elected offices', id: 'offices', items: units(['elected_body', 'government']).map((u) => ({ href: pathFor(u.id, u.unit_type), label: u.name })) },
+  { title: 'Auxiliaries & clubs', id: 'auxiliaries', items: units(['auxiliary', 'auxiliary_chapter', 'executive_committee']).sort((a, b) => a.name.localeCompare(b.name)).map((u) => ({ href: pathFor(u.id, u.unit_type), label: u.name, i: unitTypeLabel[u.unit_type] })) },
+  { title: 'Disputes', id: 'disputes', items: disputes().map((d) => ({ href: pathFor(d.id), label: d.title })) },
+];
+const ps = people();
+const letters = [...new Set(ps.map((p) => (p.name.split(' ').slice(-1)[0][0] ?? '#').toUpperCase()))].sort();
+const byLetter = (l: string) => ps.filter((p) => (p.name.split(' ').slice(-1)[0][0] ?? '#').toUpperCase() === l)
+  .sort((a, b) => a.name.split(' ').slice(-1)[0].localeCompare(b.name.split(' ').slice(-1)[0]) || a.name.localeCompare(b.name));
+---
+<Base title="Index" section="index" description="Category index and A–Z list of every page in the record.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Index' }]} />
+  <section class="hero" style="padding-bottom:0">
+    <p class="kicker">Index</p>
+    <h1>Every page, by category</h1>
+  </section>
+  <div class="prose wide">
+    <div class="cols">
+      {groups.filter((g) => g.items.length).map((g) => (
+        <section class="index-group" id={g.id} aria-labelledby={`${g.id}-h`}>
+          <h3 id={`${g.id}-h`}>{g.title}</h3>
+          <ul>{g.items.map((i) => <li><a href={url(i.href)}>{i.label}{i.i && <i>{i.i}</i>}</a></li>)}</ul>
+        </section>
+      ))}
+    </div>
+    <h2 id="people-az">People A–Z <span class="muted small">by surname</span></h2>
+    <ul class="az" aria-label="Jump to letter">{letters.map((l) => <li><a href={`#letter-${l}`}>{l}</a></li>)}</ul>
+    {letters.map((l) => (
+      <section aria-labelledby={`letter-${l}`}>
+        <h3 id={`letter-${l}`}>{l}</h3>
+        <p class="cols small">{byLetter(l).map((p) => <a href={url(pathFor(p.id))}>{p.name}</a>)}</p>
+      </section>
+    ))}
+  </div>
+</Base>

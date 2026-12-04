@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ListTable from '../../components/ListTable.astro';
+import { units, pathFor } from '../../lib/data';
+import { fmtDate } from '../../lib/format';
+import { esc, srcLabel } from '../../lib/html';
+const cs = units('county').sort((a, b) => a.name.localeCompare(b.name));
+const chairOf = (u: (typeof cs)[number]) => u.terms.find((t) => /^chair(man|woman)?$/i.test(t.role_title));
+---
+<Base title="Counties" section="counties" description="All 44 Idaho Republican county central committees: chair, region, seats on record.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Counties' }]} />
+  <section class="hero" style="padding-bottom:0">
+    <p class="kicker">County central committees</p>
+    <h1>Counties</h1>
+    <p class="lede">{cs.length} county committees. Precinct seats, officers, and vacancies are counted from the roster; nothing is estimated.</p>
+  </section>
+  <div class="prose wide">
+    <ListTable id="counties-index" caption="County central committees" facets={[{ key: 'region', label: 'Region' }]}
+      columns={[{ label: 'County' }, { label: 'Region' }, { label: 'Chair' }, { label: 'Officers named' }, { label: 'Precinct seats' }, { label: 'Vacant' }, { label: 'As of' }]}
+      rows={cs.map((u) => { const c = chairOf(u); const s = c?.source_ids.map((i) => u.sources[i]).find(Boolean); return {
+        facets: { region: u.region?.name ?? '' },
+        cells: [
+          { text: u.name, href: pathFor(u.id, 'county') },
+          u.region ? { text: u.region.name, href: pathFor(u.region.id, 'region'), sort: u.region.name.replace('Region ', '').padStart(5) } : { text: '—' },
+          c?.person_id ? { text: '', sort: c.person_name ?? '', html: `<a href="${esc(import.meta.env.BASE_URL + pathFor(c.person_id))}">${esc(c.person_name)}</a>${s ? `<br><span class="fact-src">${srcLabel(s)} · as of ${esc(fmtDate(c.as_of))}</span>` : ''}` } : { text: 'Not recorded', muted: true, sort: '~' },
+          { text: `${u.terms.filter((t) => t.person_id).length} / ${u.terms.length}`, sort: u.terms.filter((t) => t.person_id).length, num: true },
+          { text: String(u.counts.precincts ?? 0), sort: u.counts.precincts ?? 0, num: true },
+          { text: String(u.counts.vacant), sort: u.counts.vacant, num: true },
+          { text: fmtDate(u.as_of), sort: u.as_of ?? '' },
+        ] }; })} />
+  </div>
+</Base>

@@ -1,0 +1,90 @@
+---
+import Base from '../layouts/Base.astro';
+import ListTable from '../components/ListTable.astro';
+import { db, units, people, pathFor, unit, allTerms, disputes, photoPath } from '../lib/data';
+import { url } from '../lib/url';
+import { fmtDate, initials } from '../lib/format';
+import { esc, link, srcLabel } from '../lib/html';
+const m = db().manifest;
+const party = units('state_party')[0];
+// Featured article: the state party chair as recorded in the data (not hardcoded).
+const chairT = party?.terms.find((t) => /^chair(man|woman)?$/i.test(t.role_title) && t.person_id);
+const featured = chairT?.person_id ? db().people.get(chairT.person_id) : undefined;
+const regions = units('region');
+const terms = allTerms();
+const namedPcs = terms.filter((t) => t.seat?.startsWith('Precinct') && t.person_id).length;
+const vacant = terms.filter((t) => t.status === 'vacant').length;
+const stats = [
+  { n: people().length.toLocaleString('en-US'), l: 'People on record' },
+  { n: `${units('county').length} / 44`, l: 'County committees' },
+  { n: String(regions.length), l: 'Regions' },
+  { n: String(units('legislative_district').length), l: 'Legislative districts' },
+  { n: namedPcs.toLocaleString('en-US'), l: 'Named precinct seats' },
+  { n: fmtDate(m.as_of), l: 'Data as of' },
+];
+const toc = [
+  { href: party ? pathFor(party.id, 'state_party') : 'organizations/', label: 'State party', i: 'Officers' },
+  { href: 'people/', label: 'People', i: 'Roster' },
+  { href: 'counties/', label: 'Counties', i: `${units('county').length} committees` },
+  { href: 'regions/', label: 'Regions', i: 'I–X' },
+  { href: 'districts/', label: 'Districts', i: `LD 1–${units('legislative_district').length}` },
+  { href: 'elected/', label: 'Elected officials', i: 'Officeholders' },
+  { href: 'organizations/', label: 'Auxiliaries', i: 'Clubs & chapters' },
+  { href: 'disputes/', label: 'Disputes', i: `${disputes().length} recorded` },
+];
+const chairSrc = chairT ? chairT.source_ids.map((i) => party!.sources[i]).find(Boolean) : undefined;
+---
+<Base title="Portal" section="home">
+  <section class="hero">
+    <p class="kicker">Volume one</p>
+    <h1>The party, documented.</h1>
+    <p class="lede">An independent encyclopedia of the Idaho Republican Party: people, committees, and the sources behind them. Vacant seats stay vacant.</p>
+  </section>
+  <ul class="stats" aria-label="Snapshot">
+    {stats.map((s) => <li class="stat"><b>{s.n}</b><span>{s.l}</span></li>)}
+  </ul>
+  <div class="spread">
+    {featured && chairT ? (
+      <a class="feature" href={url(pathFor(featured.id))}>
+        {photoPath(featured) ? <img src={url(photoPath(featured)!)} alt="" width="440" height="616" loading="eager" /> : <div class="monogram" aria-hidden="true">{initials(featured.name)}</div>}
+        <div>
+          <p class="kicker">Featured article</p>
+          <h2>{featured.name}</h2>
+          <p>{chairT.role_title} of the {chairT.unit_name}{chairT.start_date && ` since ${fmtDate(chairT.start_date)}`}. {featured.terms.length > 1 && `${featured.terms.length} roles on record. `}{featured.disputes.length > 0 && `${featured.disputes.length} recorded dispute${featured.disputes.length === 1 ? '' : 's'}.`}</p>
+          <p class="fact-src">Source: {chairSrc?.publisher ?? 'not recorded'} · as of {fmtDate(chairT.as_of)}</p>
+        </div>
+      </a>
+    ) : <div class="feature"><p class="muted">No featured article: the state chair is not recorded.</p></div>}
+    <nav class="book-toc" aria-labelledby="contents-h">
+      <p class="kicker" id="contents-h">Contents</p>
+      <ol>{toc.map((t) => <li><a href={url(t.href)}>{t.label}<i>{t.i}</i></a></li>)}</ol>
+    </nav>
+  </div>
+  <section class="prose wide" id="regions" aria-labelledby="regions-h">
+    <h2 id="regions-h">Regions</h2>
+    <p>Counties per the state party rules (Art. III, Sec. 1); chairs as listed in the roster. {vacant} seats across the record are listed as vacant.</p>
+    <ListTable id="home-regions" caption="Regions, chairs and counties" search={false}
+      columns={[{ label: 'Region' }, { label: 'Chair' }, { label: 'Counties', nosort: true }, { label: 'Source · as of', nosort: true }]}
+      rows={regions.map((r) => { const c = r.terms.find((t) => /chair$/i.test(t.role_title) && !/vice/i.test(t.role_title)); const s = c?.source_ids.map((i) => r.sources[i]).find(Boolean); return { cells: [
+        { text: r.name, href: pathFor(r.id, 'region'), sort: r.number ?? 0 },
+        c?.person_id ? { text: c.person_name ?? '', href: pathFor(c.person_id) } : { text: 'Not recorded', muted: true },
+        { text: '', html: (r.counties ?? []).map((x) => link(pathFor(x.id, 'county'), x.name.replace(/ County$/, ''))).join(', ') },
+        { text: '', html: s ? `<span class="fact-src">${srcLabel(s)} · as of ${esc(fmtDate(c?.as_of))}</span>` : '—' },
+      ] }; })} />
+  </section>
+  <section class="prose wide" id="index" aria-labelledby="index-h">
+    <h2 id="index-h">Category index</h2>
+    <div class="cols">
+      <a href={url('people/')}>People</a>
+      <a href={url('elected/')}>Elected officials</a>
+      <a href={url('counties/')}>County central committees</a>
+      <a href={url('regions/')}>Regions I–X</a>
+      <a href={url('districts/')}>Legislative districts</a>
+      {party && <a href={url(pathFor(party.id, 'state_party'))}>State party officers</a>}
+      <a href={url('organizations/')}>Auxiliaries &amp; donor clubs</a>
+      <a href={url('disputes/')}>Disputes, lawsuits &amp; censures</a>
+      <a href={url('index/')}>Full index A–Z</a>
+      <a href={url('search/')}>Search</a>
+    </div>
+  </section>
+</Base>

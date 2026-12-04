@@ -1,0 +1,6 @@
+---
+// Superscript footnote references. `nums` come from Notes.add() in the page.
+interface Props { nums: number[] }
+const { nums } = Astro.props;
+---
+{nums.map((n) => <sup class="ref"><a href={`#fn-${n}`} aria-label={`Source ${n}`}>{n}</a></sup>)}

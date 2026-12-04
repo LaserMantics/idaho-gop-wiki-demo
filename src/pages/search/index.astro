@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { url } from '../../lib/url';
+---
+<Base title="Search" section="search" description="Search the record: people, counties, districts, regions, organizations, and disputes.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Search' }]} />
+  <section class="hero search-page" style="padding-bottom:0">
+    <p class="kicker">Search</p>
+    <h1>Find a name or a unit</h1>
+    <form role="search" data-search-page action={url('search/')} method="get">
+      <label class="sr-only" for="page-q">Search the record</label>
+      <input id="page-q" name="q" type="search" placeholder="e.g. Ada, LD 14, treasurer, Region V" autocomplete="off" />
+      <button type="submit">Search</button>
+    </form>
+    <p class="muted small" data-page-status aria-live="polite"></p>
+    <ul class="results" id="page-results" style="max-height:none;padding:0"></ul>
+    <noscript><p>Search needs JavaScript. Browse instead: <a href={url('people/')}>People</a> · <a href={url('counties/')}>Counties</a> · <a href={url('districts/')}>Districts</a> · <a href={url('index/')}>Index</a>.</p></noscript>
+  </section>
+</Base>

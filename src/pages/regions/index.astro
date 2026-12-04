@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ListTable from '../../components/ListTable.astro';
+import { units, pathFor, unit } from '../../lib/data';
+import { fmtDate } from '../../lib/format';
+import { esc, link, srcLabel } from '../../lib/html';
+const rs = units('region');
+---
+<Base title="Regions" section="regions" description="The ten Idaho Republican Party regions, their chairs, and member counties.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Regions' }]} />
+  <section class="hero" style="padding-bottom:0">
+    <p class="kicker">Regions I–X</p>
+    <h1>Regions</h1>
+    <p class="lede">County membership follows the state party rules (Art. III, Sec. 1). Chairs as listed in the roster.</p>
+  </section>
+  <div class="prose wide">
+    <ListTable id="regions-index" caption="Party regions" search={false}
+      columns={[{ label: 'Region' }, { label: 'Chair' }, { label: 'Counties', nosort: true }, { label: 'Source · as of', nosort: true }]}
+      rows={rs.map((r) => { const c = r.terms.find((t) => /chair$/i.test(t.role_title) && !/vice/i.test(t.role_title)); const s = c?.source_ids.map((i) => r.sources[i]).find(Boolean); return { cells: [
+        { text: r.name, href: pathFor(r.id, 'region'), sort: r.number ?? 0 },
+        c?.person_id ? { text: c.person_name ?? '', href: pathFor(c.person_id) } : { text: 'Not recorded', muted: true },
+        { text: '', html: (r.counties ?? []).map((x) => link(pathFor(x.id, 'county'), x.name.replace(/ County$/, ''))).join(', ') },
+        { text: '', html: s ? `<span class="fact-src">${srcLabel(s)} · as of ${esc(fmtDate(c?.as_of))}</span>` : '—' },
+      ] }; })} />
+  </div>
+</Base>

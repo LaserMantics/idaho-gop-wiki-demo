@@ -1,0 +1,225 @@
+---
+// Person article (rendered by pages/people/[slug].astro).
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Masthead, { type MastFact } from '../components/Masthead.astro';
+import ChapterBar from '../components/ChapterBar.astro';
+import ListTable, { type Row } from '../components/ListTable.astro';
+import DisputeCard from '../components/DisputeCard.astro';
+import SeeAlso from '../components/SeeAlso.astro';
+import Backlinks from '../components/Backlinks.astro';
+import Footnotes from '../components/Footnotes.astro';
+import LocatorMap from '../components/LocatorMap.astro';
+import { mapForPerson } from '../lib/geo';
+import { db, pathFor, unit, termFacets, exists, photoPath } from '../lib/data';
+import { primaryTerm, isElected, roleLine, regionOf, vulnRow, vulnSentence, vulnBands } from '../lib/people';
+import { Notes } from '../lib/notes';
+import { fmtDate, statusLabel, flagLabel, md, initials, issueLabel, num } from '../lib/format';
+import { srcCell, esc, refs, link } from '../lib/html';
+import type { PersonPage, DisputePage } from '../lib/types';
+
+const { id } = Astro.props as { id: string };
+const p = db().people.get(id) as PersonPage;
+const disputePages = p.disputes.map((d) => db().disputes.get(d.id)).filter((d): d is DisputePage => Boolean(d));
+const notes = new Notes({ ...Object.assign({}, ...disputePages.map((d) => d.sources)), ...p.sources });
+const pt = primaryTerm(p);
+const elected = isElected(p);
+const ptFacets = pt ? termFacets(pt) : null;
+
+// ---- register footnotes in display order (deterministic numbering)
+const ptNums = pt ? notes.add(pt.source_ids.slice(0, 1)) : [];
+const shownLinks = p.links.filter((l) => (l.source_ids ?? []).length > 0);   // contract: only sourced links are shown
+const linkNums = shownLinks.map((x) => notes.add(x.source_ids));
+const vuln = p.vulnerability ?? null;
+const vRow = vulnRow(p);
+const vulnNums = vRow ? notes.add(vRow.source_ids.slice(0, 1)) : [];
+const termNums = new Map(p.terms.map((t) => [t.id, notes.add(t.source_ids.slice(0, 1))]));
+const bioNums = notes.add(p.bio_source_ids ?? []);
+disputePages.forEach((d) => { (d.sides ?? []).forEach((x) => notes.add(x.source_ids)); d.accounts.forEach((a) => notes.add(a.source_ids)); });
+const posNums = p.positions.map((x) => notes.add(x.source_ids.slice(0, 1)));
+const elNums = p.elections.map((x) => notes.add(x.source_ids.slice(0, 1)));
+
+// ---- masthead facts
+const facts: MastFact[] = [];
+if (pt) {
+  facts.push({ label: elected && ptFacets?.elected ? 'Office' : 'Role', value: pt.role_title + (pt.seat ? `, ${pt.seat}` : ''), nums: ptNums, asOf: pt.as_of });
+  facts.push({ label: 'Unit', value: pt.unit_name, href: exists(pt.unit_id) ? pathFor(pt.unit_id, pt.unit_type) : undefined });
+  facts.push({ label: 'Since', value: pt.start_date ? fmtDate(pt.start_date) : 'Start date not recorded' });
+  facts.push({ label: 'Status', value: statusLabel[pt.status] ?? pt.status });
+}
+const region = regionOf(p);
+if (region) facts.push({ label: 'Region', value: region });
+if (p.terms.length > 1) facts.push({ label: 'Roles on record', value: String(p.terms.length) });
+if (vuln) facts.push({ label: 'Computed rating', value: vuln.label, href: '#rating', chip: true, nums: vulnNums });
+const mastLinks = shownLinks.map((l, i) => ({ kind: l.kind, platform: l.platform ?? l.kind, url: l.url,
+  text: l.kind === 'phone' ? l.label.replace(/ /g, '\u00a0').replace(/-/g, '\u2011') : (l.handle ?? l.label).replace(/^mailto:/, ''),
+  nums: linkNums[i], asOf: l.as_of }));
+
+const chapters = [
+  (p.headline || p.identity_note || vuln) && { id: 'summary', label: 'Summary' },
+  { id: 'roles', label: 'Roles' },
+  p.bio_md && { id: 'bio', label: 'Biography' },
+  disputePages.length && { id: 'disputes', label: 'Disputes' },
+  (p.positions.length || p.positions_checked) && { id: 'positions', label: 'Positions & votes' },
+  p.elections.length && { id: 'elections', label: 'Election history' },
+  mastLinks.length && { id: 'links', label: 'Links' },
+  { id: 'see-also', label: 'See also' },
+  { id: 'sources', label: 'Sources' },
+].filter(Boolean) as { id: string; label: string }[];
+
+// ---- tables
+const roleRows: Row[] = p.terms.map((t) => ({
+  cells: [
+    { text: t.role_title + (t.seat ? ` (${t.seat})` : '') },
+    exists(t.unit_id) ? { text: t.unit_name, href: pathFor(t.unit_id, t.unit_type) } : { text: t.unit_name },
+    { text: statusLabel[t.status] ?? t.status },
+    { text: t.start_date ? fmtDate(t.start_date) : 'unknown', sort: t.start_date ?? '', muted: !t.start_date },
+    { text: '', html: srcCell(t.source_ids, p.sources, t.as_of, termNums.get(t.id)) },
+  ],
+}));
+const posRows: Row[] = p.positions.map((x, i) => ({
+  facets: { issue: issueLabel(x.issue), kind: x.kind },
+  cells: [
+    { text: x.date ? fmtDate(x.date) : '—', sort: x.date ?? '' },
+    { text: issueLabel(x.issue) },
+    { text: '', html: `<strong>${esc(x.item)}</strong>${x.detail ? `<br><span class="small">${esc(x.detail)}</span>` : ''}` },
+    { text: x.kind },
+    { text: x.stance },
+    { text: '', html: srcCell(x.source_ids, p.sources, x.as_of, posNums[i]) },
+  ],
+}));
+const elRows: Row[] = p.elections.map((e, i) => ({
+  cells: [
+    { text: String(e.year ?? '—'), sort: e.date ?? String(e.year ?? '') },
+    { text: e.type ?? '—' },
+    { text: [e.office, e.district].filter(Boolean).join(', ') || '—' },
+    { text: e.result ?? '—' },
+    { text: num(e.votes), sort: e.votes ?? '', num: true },
+    { text: e.pct != null ? `${e.pct}%` : '—', sort: e.pct ?? '', num: true },
+    { text: e.unopposed ? 'unopposed' : e.margin_pct != null ? `${e.margin_pct > 0 ? '+' : ''}${e.margin_pct}` : '—', sort: e.margin_pct ?? '', num: true },
+    { text: e.opponents ?? '—' },
+    { text: '', html: srcCell(e.source_ids, p.sources, e.as_of, elNums[i]) },
+  ],
+}));
+
+// ---- see also: colleagues in the primary unit, plus related units
+const seeAlso: { href: string; label: string; kind?: string }[] = [];
+const seen = new Set<string>([p.id]);
+for (const r of p.related_units ?? p.terms.map((t) => ({ id: t.unit_id, name: t.unit_name, type: t.unit_type }))) {
+  if (exists(r.id)) seeAlso.push({ href: pathFor(r.id, r.type), label: r.name, kind: 'Unit' });
+}
+if (pt) {
+  const u = unit(pt.unit_id);
+  const pool = u ? [...u.terms, ...(u.elected_terms ?? [])] : [];
+  for (const t of pool) {
+    if (seeAlso.length >= 10) break;
+    if (t.person_id && !seen.has(t.person_id) && exists(t.person_id)) {
+      seen.add(t.person_id);
+      seeAlso.push({ href: pathFor(t.person_id), label: t.person_name ?? '', kind: t.role_title });
+    }
+  }
+}
+const issues = [...new Set(p.positions.map((x) => issueLabel(x.issue)))];
+const mapSel = mapForPerson(p);
+const ph = photoPath(p);
+const photo = p.photo && ph ? { src: ph, alt: `Portrait of ${p.name}`, sourceUrl: p.photo.source_url, asOf: p.photo.as_of } : null;
+const crumbs = [{ label: 'Portal', href: '' }, { label: elected ? 'Elected officials' : 'People', href: elected ? 'elected/' : 'people/' }, { label: p.name }];
+const desc = p.headline ?? `${p.name}: ${roleLine(pt) ?? 'Idaho Republican Party roster entry'}. Sourced roles, as of ${fmtDate(p.as_of)}.`;
+---
+<Base title={p.name} description={desc.slice(0, 300)} section={elected ? 'elected' : 'people'}>
+  <Breadcrumbs items={crumbs} />
+  <Masthead
+    kicker={elected ? 'Elected official' : 'Person'}
+    title={p.name}
+    dek={roleLine(pt)}
+    photo={photo}
+    monogram={photo ? null : initials(p.name)}
+    facts={facts}
+    links={mastLinks}
+    badges={p.flags.filter((f) => f !== 'start_date_unknown').map((f) => flagLabel[f] ?? f)}
+  >{mapSel && <LocatorMap slot="map" sel={mapSel} />}</Masthead>
+  <ChapterBar items={chapters} />
+  <article class="prose" aria-labelledby="article-title">
+    <h2 class="sr-only" id="article-title">{p.name}</h2>
+    {(p.headline || p.identity_note || vuln) && (
+      <section id="summary">
+        <h2>Summary</h2>
+        {p.identity_note && (
+          <aside class="note-neutral" aria-label="Note about this profile">
+            <p><strong>Merged profile.</strong> {p.identity_note}</p>
+            {(p.aliases.length > 0 || (p.former_slugs ?? []).length > 0) && <p class="small">{p.aliases.length > 0 && <>Also recorded as: {p.aliases.join(', ')}. </>}{(p.former_slugs ?? []).length > 0 && <>Earlier page address{p.former_slugs!.length > 1 ? 'es' : ''}: {p.former_slugs!.map((f, i) => <>{i > 0 && ', '}<code>people/{f}/</code></>)}, now forwarded here.</>}</p>}
+          </aside>
+        )}
+        {p.headline && <>
+          <p class="lede-graf">{p.headline}</p>
+          <p class="section-note">Summary generated from the record on this page; as of {fmtDate(p.as_of)}. Each underlying fact is cited in the tables below.</p>
+        </>}
+        {!p.identity_note && p.aliases.length > 0 && <p class="small">Also recorded as: {p.aliases.join(', ')}.</p>}
+        {vuln && (
+          <div class="rating" id="rating">
+            <p class="rating__head"><span class="chip-muted">{vuln.label}</span> <span class="small">Computed rating for the current office</span></p>
+            <p class="small">{vulnSentence(vuln)}{vulnNums.length > 0 && <Fragment set:html={refs(vulnNums)} />}{vRow && <> Result as of {fmtDate(vRow.as_of)}.</>}</p>
+            <details class="small"><summary>How this is computed</summary><p>{vuln.method}</p><p>{vulnBands}</p></details>
+          </div>
+        )}
+      </section>
+    )}
+    <section id="roles">
+      <h2>Roles</h2>
+      <ListTable id="roles-table" caption={`Roles held by ${p.name}`} search={false}
+        columns={[{ label: 'Role' }, { label: 'Unit' }, { label: 'Status' }, { label: 'Start' }, { label: 'Source', nosort: true }]}
+        rows={roleRows} />
+      {p.terms.some((t) => t.note) && (
+        <details>
+          <summary>Research notes for these roles</summary>
+          <ul class="small">
+            {p.terms.filter((t) => t.note).map((t) => <li><strong>{t.role_title}, {t.unit_name}:</strong> {t.note}<Fragment set:html={refs(termNums.get(t.id) ?? [])} /></li>)}
+          </ul>
+        </details>
+      )}
+    </section>
+    {p.bio_md && (
+      <section id="bio">
+        <h2>Biography</h2>
+        <Fragment set:html={md(p.bio_md)} />
+        <p class="section-note">From the public research profile.{bioNums.length > 0 && <> Sources: <Fragment set:html={refs(bioNums)} /></>} Personal contact details omitted.</p>
+      </section>
+    )}
+    {disputePages.length > 0 && (
+      <section id="disputes">
+        <h2>Disputes, lawsuits &amp; censures</h2>
+        <p class="section-note">Recorded in the research files. Each account is attributed to its source and shown side by side; this record does not decide who is right.</p>
+        {disputePages.map((d) => <DisputeCard d={d} notes={notes} />)}
+      </section>
+    )}
+    {(p.positions.length > 0 || p.positions_checked) && (
+      <section id="positions">
+        <h2>Positions &amp; votes</h2>
+        {p.positions.length === 0 ? <p>Researchers checked public sources and recorded no positions, votes, or statements.</p> : (
+          <>
+            <p>{p.positions.length.toLocaleString('en-US')} recorded item{p.positions.length === 1 ? '' : 's'} across {issues.length} issue{issues.length === 1 ? '' : 's'}: {issues.join(', ')}.</p>
+            <ListTable id="positions-table" caption={`Positions and votes recorded for ${p.name}`}
+              facets={[{ key: 'issue', label: 'Issue' }, { key: 'kind', label: 'Kind' }]}
+              columns={[{ label: 'Date' }, { label: 'Issue' }, { label: 'Item' }, { label: 'Kind' }, { label: 'Stance' }, { label: 'Source', nosort: true }]}
+              rows={posRows} />
+          </>
+        )}
+      </section>
+    )}
+    {p.elections.length > 0 && (
+      <section id="elections">
+        <h2>Election history</h2>
+        <ListTable id="elections-table" caption={`Recorded election results for ${p.name}`} search={false}
+          columns={[{ label: 'Year' }, { label: 'Type' }, { label: 'Office' }, { label: 'Result' }, { label: 'Votes' }, { label: '%' }, { label: 'Margin (pts)' }, { label: 'Opponents' }, { label: 'Source', nosort: true }]}
+          rows={elRows} />
+      </section>
+    )}
+    <SeeAlso items={seeAlso} />
+    <Backlinks id={p.id} />
+    <Footnotes notes={notes} />
+    <section id="data-notes" aria-labelledby="dn-h">
+      <h2 id="dn-h" class="sr-only">Data notes</h2>
+      <p class="section-note">Record id <code>{p.id}</code> · page as of {fmtDate(p.as_of)}{(p.history ?? []).length > 0 && <> · last change {fmtDate(p.history![0].date)} ({p.history![0].kind})</>}.</p>
+    </section>
+  </article>
+</Base>

@@ -1,0 +1,73 @@
+---
+// Masthead infobox: portrait or typographic monogram, display title, dek, fact row.
+import { url } from '../lib/url';
+import { fmtDate } from '../lib/format';
+export interface MastFact { label: string; value: string; href?: string; nums?: number[]; asOf?: string | null; chip?: boolean }
+export interface MastLink { kind: string; platform: string; url: string; text: string; nums: number[]; asOf: string | null }
+interface Props {
+  kicker: string; title: string; dek?: string | null; facts?: MastFact[];
+  photo?: { src: string; alt: string; sourceUrl: string | null; asOf: string | null } | null;
+  monogram?: string | null; badges?: string[]; links?: MastLink[];
+}
+const { kicker, title, dek, facts = [], photo, monogram, badges = [], links = [] } = Astro.props;
+// Simple line icons for contact kinds; social platforms are labelled by name (no brand marks bundled).
+const ICON: Record<string, string> = {
+  website: 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.5 5.3 8s.9 4.6 2.7 6.5',
+  email: 'M1.5 3.5h13v9h-13zM1.5 4l6.5 5 6.5-5',
+  phone: 'M4.5 1.5 6.5 5 5 6.3c.8 1.8 2.3 3.3 4.2 4.2L10.5 9l3.5 2-1 2.5c-6 .3-11-4.7-11-11Z',
+  link: 'M6.5 9.5 9.5 6.5M7 4.5l1.3-1.3a2.8 2.8 0 0 1 4 4L11 8.5M9 11.5l-1.3 1.3a2.8 2.8 0 0 1-4-4L5 7.5',
+};
+const iconFor = (k: string) => ICON[k] ?? ICON.link;
+const iconKinds = new Set(['website', 'email', 'phone']);
+const hasMap = Astro.slots.has('map');
+---
+<header class="mast">
+  <div class:list={['mast__inner', { 'no-portrait': !photo && !monogram, 'has-map': hasMap }]}>
+    {photo ? (
+      <figure>
+        <img src={url(photo.src)} alt={photo.alt} width="440" height="616" decoding="async" fetchpriority="high" />
+        <figcaption>Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} rel="noopener">{new URL(photo.sourceUrl).hostname.replace(/^www\./, '')}</a> : 'source not recorded'}{photo.asOf && <>, as of {fmtDate(photo.asOf)}</>}</figcaption>
+      </figure>
+    ) : monogram ? (
+      <figure><div class="monogram" aria-hidden="true">{monogram}</div></figure>
+    ) : null}
+    <div>
+      <p class="kicker">{kicker}</p>
+      <h1>{title}</h1>
+      {dek && <p class="dek">{dek}</p>}
+      {badges.length > 0 && <p>{badges.map((b) => <><span class="badge badge--flag">{b}</span> </>)}</p>}
+      {facts.length > 0 && (
+        <dl class="facts">
+          {facts.map((f) => (
+            <div>
+              <dt>{f.label}</dt>
+              <dd>
+                {f.chip ? <a class="chip-muted" href={f.href}>{f.value}</a> : f.href ? <a href={url(f.href)}>{f.value}</a> : f.value}
+                {(f.nums ?? []).map((n) => <sup class="ref"><a href={`#fn-${n}`} aria-label={`Source ${n}`}>{n}</a></sup>)}
+                {f.asOf !== undefined && <span class="asof">as of {fmtDate(f.asOf)}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {links.length > 0 && (
+        <div class="mast-links" id="links">
+          <h2 class="mast-links__h">Links &amp; public contact</h2>
+          <ul>
+            {links.map((l) => (
+              <li>
+                <span class="ml-kind">
+                  {iconKinds.has(l.kind) || !ICON[l.kind] ? <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d={iconFor(l.kind)} /></svg> : null}
+                  {l.platform}
+                </span>
+                <a href={l.url} rel="noopener">{l.text}</a>{l.nums.map((n) => <sup class="ref"><a href={`#fn-${n}`} aria-label={`Source ${n}`}>{n}</a></sup>)}
+              </li>
+            ))}
+          </ul>
+          <p class="asof small">Sourced public links only{links[0].asOf && <>; as of {fmtDate(links.map((l) => l.asOf ?? '').sort().at(-1) ?? null)}</>}.</p>
+        </div>
+      )}
+    </div>
+    {hasMap && <div class="mast__map"><slot name="map" /></div>}
+  </div>
+</header>

@@ -1,0 +1,17 @@
+---
+// Person profiles plus static redirect pages for merged-away slugs (redirects.json, person.former_slugs).
+import PersonArticle from '../../components/PersonArticle.astro';
+import Redirect from '../../components/Redirect.astro';
+import { people, personRedirects, pathFor, db } from '../../lib/data';
+
+export function getStaticPaths() {
+  return [
+    ...people().map((p) => ({ params: { slug: p.slug }, props: { id: p.id, redirect: null } })),
+    ...personRedirects().map((r) => ({ params: { slug: r.slug }, props: { id: r.to, redirect: r } })),
+  ];
+}
+const { id, redirect } = Astro.props as { id: string; redirect: { slug: string; to: string; reason: string } | null };
+---
+{redirect
+  ? <Redirect to={pathFor(redirect.to)} title={db().people.get(redirect.to)?.name ?? redirect.to} reason={redirect.reason} />
+  : <PersonArticle id={id} />}

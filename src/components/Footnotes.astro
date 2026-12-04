@@ -1,0 +1,21 @@
+---
+import type { Notes } from '../lib/notes';
+import { fmtDate } from '../lib/format';
+interface Props { notes: Notes; id?: string }
+const { notes, id = 'sources' } = Astro.props;
+const list = notes.list();
+const kindLabel: Record<string, string> = { official_party: 'party', government: 'government', news: 'news', advocacy: 'advocacy', social: 'social media', archive: 'archived copy', other: 'web' };
+---
+<section class="footnotes" id={id} aria-labelledby={`${id}-h`}>
+  <h2 id={`${id}-h`}>Sources</h2>
+  {list.length === 0 ? <p class="muted">No sources cited on this page.</p> : (
+    <ol>
+      {list.map(({ n, s }) => (
+        <li id={`fn-${n}`}>
+          {s.url ? <a href={s.url} rel="noopener">{s.title ?? s.url.replace(/^https?:\/\/(www\.)?/, '')}</a> : <span>{s.title ?? 'Untitled citation'} <span class="badge">citation only</span></span>}
+          <span class="pub"> — {s.publisher}, {kindLabel[s.kind] ?? s.kind}{s.is_archive && ' (archive)'}; checked {fmtDate(s.retrieved)}.</span>
+        </li>
+      ))}
+    </ol>
+  )}
+</section>

@@ -1,0 +1,66 @@
+---
+// Build-time locator map: inline SVG over a pre-masked terrain WebP. No runtime JS.
+// Small highlights also get a zoomed inset in the empty corner east of the panhandle.
+import { url } from '../lib/url';
+import { geoData as G, mapCaption, type MapSel } from '../lib/geo';
+interface Props { sel: MapSel; id?: string }
+const { sel, id = 'locator' } = Astro.props;
+const cap = mapCaption(sel);
+const fillIds = sel.mode === 'region' ? (sel.region?.countyIds ?? []) : sel.counties.map((c) => c.id);
+const regionTint = sel.mode === 'person' && sel.region ? sel.region.countyIds : [];
+const ld = sel.district ? G.districts[sel.district.id] : null;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+// bbox of the highlighted geometry
+const hl = [...fillIds.map((c) => G.counties[c]), ld ?? ''].join('');
+const pts = [...hl.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+let inset: { vb: string; box: { x: number; y: number; w: number; h: number } } | null = null;
+if (pts.length) {
+  const xs = pts.map((n) => n[0]), ys = pts.map((n) => n[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const size = Math.max(x1 - x0, y1 - y0);
+  if (size < 70) {
+    const s = Math.max(size * 1.5, 26), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const box = { x: r1(cx - s / 2), y: r1(cy - s / 2), w: r1(s), h: r1(s) };
+    inset = { vb: `${box.x} ${box.y} ${box.w} ${box.h}`, box };
+  }
+}
+const IN = { x: 152, y: 8, s: 140 };   // inset frame, in the blank area NE of the panhandle
+const legend = [
+  fillIds.length && sel.mode !== 'region' && { k: 'county', label: sel.counties.map((c) => c.name).join(', ') },
+  sel.mode === 'region' && sel.region && { k: 'county', label: `${sel.region.name}: ${sel.region.countyIds.length} counties` },
+  sel.district && { k: 'district', label: sel.district.name },
+  regionTint.length && sel.region && { k: 'region', label: sel.region.name },
+].filter(Boolean) as { k: string; label: string }[];
+const art = `${id}-art`;
+---
+<figure class="locator" aria-labelledby={`${id}-cap`}>
+  <svg viewBox={`0 0 ${G.w} ${G.h}`} role="img" aria-labelledby={`${id}-title`} focusable="false">
+    <title id={`${id}-title`}>{cap}</title>
+    <defs>
+      <g id={art}>
+        <image href={url('maps/idaho-terrain.webp')} x="0" y="0" width={G.w} height={G.h} preserveAspectRatio="none" />
+        {regionTint.map((c) => <path class="lm-region" d={G.counties[c]} />)}
+        {fillIds.map((c) => <path class="lm-county" d={G.counties[c]} />)}
+        <image href={url('maps/idaho-lines.svg')} x="0" y="0" width={G.w} height={G.h} preserveAspectRatio="none" />
+        {ld && <path class="lm-district" d={ld} />}
+      </g>
+    </defs>
+    <use href={`#${art}`} />
+    {inset && (
+      <>
+        <rect class="lm-box" x={inset.box.x} y={inset.box.y} width={inset.box.w} height={inset.box.h} />
+        <rect class="lm-inset-bg" x={IN.x} y={IN.y} width={IN.s} height={IN.s} />
+        <svg x={IN.x} y={IN.y} width={IN.s} height={IN.s} viewBox={inset.vb}><use href={`#${art}`} /></svg>
+        <rect class="lm-inset-frame" x={IN.x} y={IN.y} width={IN.s} height={IN.s} />
+      </>
+    )}
+  </svg>
+  <figcaption id={`${id}-cap`}>
+    <ul class="lm-legend">
+      {legend.map((l) => <li><span class={`lm-sw lm-sw--${l.k}`} aria-hidden="true"></span>{l.label}</li>)}
+    </ul>
+    <span class="sr-only">{cap}{inset ? ' An enlarged inset shows the highlighted area.' : ''} </span>
+    <small class="lm-attr">Terrain: CGIAR-CSI SRTM. Boundaries: U.S. Census TIGER, 2023.</small>
+  </figcaption>
+</figure>

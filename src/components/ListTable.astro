@@ -1,0 +1,41 @@
+---
+// Sortable + filterable table (progressive enhancement: full table renders without JS).
+export interface Cell { text: string; href?: string; sort?: string | number; html?: string; muted?: boolean; num?: boolean }
+export interface Row { cells: Cell[]; facets?: Record<string, string>; text?: string }
+import { url } from '../lib/url';
+interface Props {
+  id: string; caption: string; columns: { label: string; nosort?: boolean }[]; rows: Row[];
+  facets?: { key: string; label: string }[]; search?: boolean; stack?: boolean; captionVisible?: boolean;
+}
+const { id, caption, columns, rows, facets = [], search = true, stack = true, captionVisible = false } = Astro.props;
+const enhance = facets.length > 0 || search || rows.length > 1;
+---
+<div data-table={enhance ? id : undefined} id={id}>
+  {(facets.length > 0 || search) && (
+    <div class="filters" hidden role="group" aria-label={`Filter ${caption}`}>
+      {search && <label>Filter<input type="search" placeholder="Name, role, unit…" aria-controls={`${id}-t`} /></label>}
+      {facets.map((f) => (
+        <label>{f.label}<select data-facet={f.key} aria-controls={`${id}-t`}><option value="">All</option></select></label>
+      ))}
+      <button type="button" data-reset>Reset</button>
+      <span class="count" data-count aria-live="polite"></span>
+    </div>
+  )}
+  <div class="table-wrap">
+    <table id={`${id}-t`} class:list={{ stack }}>
+      <caption class:list={{ 'sr-only': !captionVisible }}>{caption}</caption>
+      <thead><tr>{columns.map((c) => <th scope="col" data-nosort={c.nosort ? '' : undefined}>{c.label}</th>)}</tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr {...Object.fromEntries(Object.entries(r.facets ?? {}).map(([k, v]) => [`data-${k}`, v]))} data-text={r.text}>
+            {r.cells.map((c, i) => (
+              <td data-label={columns[i]?.label} data-sort={c.sort != null ? String(c.sort) : undefined} class:list={{ num: c.num, vacant: c.muted }}>
+                {c.html ? <Fragment set:html={c.html} /> : c.href ? <a href={url(c.href)}>{c.text}</a> : c.text}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</div>

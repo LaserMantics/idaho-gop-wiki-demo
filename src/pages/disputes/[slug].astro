@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Masthead from '../../components/Masthead.astro';
+import DisputeCard from '../../components/DisputeCard.astro';
+import Backlinks from '../../components/Backlinks.astro';
+import Footnotes from '../../components/Footnotes.astro';
+import SeeAlso from '../../components/SeeAlso.astro';
+import { disputes, slugOf, pathFor, exists } from '../../lib/data';
+import { Notes } from '../../lib/notes';
+import { fmtDate } from '../../lib/format';
+import { url } from '../../lib/url';
+import type { DisputePage } from '../../lib/types';
+export function getStaticPaths() { return disputes().map((d) => ({ params: { slug: slugOf(d.id) }, props: { d } })); }
+const { d } = Astro.props as { d: DisputePage };
+const notes = new Notes(d.sources);
+(d.sides ?? []).forEach((x) => notes.add(x.source_ids));
+d.accounts.forEach((a) => notes.add(a.source_ids));
+const parts = (d.participants ?? []);
+const kind = { lawsuit: 'Lawsuit', censure: 'Censure', internal_dispute: 'Internal dispute', other: 'Conflicting sources' }[d.kind] ?? d.kind;
+---
+<Base title={d.title} section="disputes" description={`${kind}: ${d.title}. Accounts attributed to their sources; not reconciled.`}>
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Disputes', href: 'disputes/' }, { label: d.title }]} />
+  <Masthead kicker={kind} title={d.title} dek={d.neutrality_note}
+    facts={[{ label: 'Status', value: d.status === 'unreconciled' ? 'Unreconciled' : 'Resolved per source' },
+            { label: 'Began', value: fmtDate(d.date_start, 'not recorded') },
+            { label: 'Accounts', value: String(d.accounts.length) },
+            ...(d.sides?.length ? [{ label: 'Documented sides', value: String(d.sides.length) }] : []),
+            { label: 'As of', value: fmtDate(d.as_of) }]} />
+  <article class="prose">
+    {parts.length > 0 && (
+      <section id="participants"><h2>Participants</h2>
+        <ul class="participants-list">{parts.map((x) => <li>{exists(x.id) ? <a href={url(pathFor(x.id, x.type))}>{x.name}</a> : x.name} <span class="small">({x.type === 'person' ? 'person' : 'organization'})</span></li>)}</ul>
+      </section>
+    )}
+    <section id="accounts"><h2>Accounts</h2><p class="section-note">{d.accounts.length} account{d.accounts.length === 1 ? '' : 's'}, in the order the record lists them. Order does not imply priority.</p><DisputeCard d={d} notes={notes} link={false} bare /></section>
+    <SeeAlso items={d.subjects.filter((s) => exists(s.id)).map((s) => ({ href: pathFor(s.id, s.type), label: s.name, kind: s.type === 'person' ? 'Person' : 'Unit' }))} />
+    <Backlinks id={d.id} />
+    <Footnotes notes={notes} />
+  </article>
+</Base>

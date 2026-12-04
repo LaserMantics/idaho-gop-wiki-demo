@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ListTable from '../../components/ListTable.astro';
+import { units, pathFor } from '../../lib/data';
+import { link, esc } from '../../lib/html';
+const ds = units('legislative_district');
+const who = (ts: any[]) => ts.filter((t) => t.person_id && /^(State Senator|State Representative)/.test(t.role_title) && ['current', 'incoming'].includes(t.status));
+---
+<Base title="Legislative districts" section="districts" description="Idaho's 35 legislative districts: Republican district committee chairs and legislators on record.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Legislative districts' }]} />
+  <section class="hero" style="padding-bottom:0">
+    <p class="kicker">LD 1–35</p>
+    <h1>Legislative districts</h1>
+    <p class="lede">District committee chairs and Republican legislators as recorded, including incoming members of the 69th Legislature where noted.</p>
+  </section>
+  <div class="prose wide">
+    <ListTable id="districts-index" caption="Legislative districts"
+      columns={[{ label: 'District' }, { label: 'Committee chair' }, { label: 'Legislators (current or incoming)', nosort: true }, { label: 'Seats named' }]}
+      rows={ds.map((d) => { const c = d.terms.find((t) => /^chair/i.test(t.role_title)); const leg = who(d.elected_terms ?? []); return { cells: [
+        { text: `LD ${d.number}`, href: pathFor(d.id, 'legislative_district'), sort: d.number ?? 0 },
+        c?.person_id ? { text: c.person_name ?? '', href: pathFor(c.person_id) } : { text: 'Not recorded', muted: true },
+        { text: '', html: leg.length ? leg.map((t) => `${link(pathFor(t.person_id), t.person_name)} <span class="muted small">${esc(t.role_title.replace('State ', '').replace(', ', ' '))}${t.status === 'incoming' ? ' (incoming)' : ''}</span>`).join('<br>') : '<span class="vacant">None recorded</span>' },
+        { text: `${d.counts.named} / ${d.counts.seats}`, sort: d.counts.named, num: true },
+      ] }; })} />
+  </div>
+</Base>
