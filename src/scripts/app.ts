@@ -1,3 +1,4 @@
+import { naturalCompare, naturalKey } from '../lib/natural';
 // Minimal progressive enhancement: drawer, search dialog, chapter highlighting, sortable/filterable tables.
 import { loadIndex, search, type Hit } from './search';
 
@@ -117,20 +118,37 @@ if (secs.length && 'IntersectionObserver' in window) {
 document.querySelectorAll<HTMLElement>('[data-table]').forEach((wrap) => {
   const table = wrap.querySelector('table')!;
   const tbody = table.tBodies[0];
-  const rows = [...tbody.rows];
+  let rows = [...tbody.rows];
   const filters = wrap.querySelector<HTMLElement>('.filters');
   const countEl = wrap.querySelector('[data-count]');
   if (filters) filters.hidden = false;
   const q = filters?.querySelector<HTMLInputElement>('input[type="search"]');
   const selects = [...(filters?.querySelectorAll<HTMLSelectElement>('select') ?? [])];
-  // fill select options from row data
-  selects.forEach((s) => {
-    const key = s.dataset.facet!;
+  // fill select options from row data (re-run after the rest of a chunked table loads)
+  const fillSelects = () => selects.forEach((s) => {
+    const key = s.dataset.facet!, keep = s.value;
+    while (s.options.length > 1) s.remove(1);
     const vals = [...new Set(rows.map((r) => r.dataset[key] ?? '').filter(Boolean))];
-    const numeric = vals.every((v) => /\d+$/.test(v));
-    vals.sort((a, b) => numeric ? (parseInt(a.replace(/\D+/g, ''), 10) - parseInt(b.replace(/\D+/g, ''), 10)) || a.localeCompare(b) : a.localeCompare(b));
+    vals.sort(naturalCompare);
     vals.forEach((v) => s.add(new Option(v, v)));
+    s.value = keep;
   });
+  fillSelects();
+  // chunked tables (People roster): the first page is in the HTML; the full set loads on first use of a control
+  let restP: Promise<void> | null = null;
+  const pager = wrap.querySelector<HTMLElement>('[data-pager]');
+  const ensureAll = () => (restP ??= (async () => {
+    const src = wrap.dataset.rest;
+    if (!src) return;
+    if (countEl) countEl.textContent = 'Loading all rows…';
+    const doc = new DOMParser().parseFromString(await (await fetch(src)).text(), 'text/html');
+    const all = [...doc.querySelectorAll<HTMLTableRowElement>('tbody tr')].map((r) => document.importNode(r, true));
+    if (all.length) { tbody.replaceChildren(...all); rows = all; }
+    if (pager) pager.hidden = true;
+    fillSelects();
+    const p = new URLSearchParams(location.search);
+    selects.forEach((s) => { const v = p.get(s.dataset.facet!); if (v) s.value = v; });
+  })());
   // restore from URL
   const params = new URLSearchParams(location.search);
   selects.forEach((s) => { const v = params.get(s.dataset.facet!); if (v) s.value = v; });
@@ -150,9 +168,30 @@ document.querySelectorAll<HTMLElement>('[data-table]').forEach((wrap) => {
     const qs = p.toString();
     history.replaceState(null, '', qs ? `?${qs}${location.hash}` : location.pathname + location.hash);
   };
-  q?.addEventListener('input', apply);
-  selects.forEach((s) => s.addEventListener('change', apply));
-  filters?.querySelector('[data-reset]')?.addEventListener('click', () => { if (q) q.value = ''; selects.forEach((s) => (s.value = '')); apply(); });
+  const applyAll = () => (wrap.dataset.rest ? ensureAll().then(apply) : apply());
+  q?.addEventListener('input', applyAll);
+  selects.forEach((s) => s.addEventListener('change', applyAll));
+  if (wrap.dataset.rest) {
+    [q, ...selects].forEach((el) => el?.addEventListener('focus', () => { ensureAll(); }, { once: true }));
+    wrap.querySelector('[data-load-all]')?.addEventListener('click', (e) => { e.preventDefault(); ensureAll().then(apply); });
+    if ([...new URLSearchParams(location.search).keys()].length) ensureAll().then(apply);
+  }
+  // CSV of the currently visible (filtered) rows
+  filters?.querySelector<HTMLButtonElement>('[data-csv]')?.addEventListener('click', async (e) => {
+    await (wrap.dataset.rest ? ensureAll() : Promise.resolve());
+    const name = (e.currentTarget as HTMLElement).dataset.csv || 'table';
+    const cell = (c: HTMLTableCellElement) => `"${(c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""')}"`;
+    const head = [...table.tHead!.rows[0].cells].map(cell).join(',');
+    const body = [...tbody.rows].filter((r) => !r.hidden).map((r) => [...r.cells].map(cell).join(','));
+    const blob = new Blob(['\ufeff' + [head, ...body].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const qs = new URLSearchParams(location.search).toString().replace(/[^a-z0-9=&+-]+/gi, '').replace(/[=&]/g, '-');
+    a.download = `${name}${qs ? '-' + qs : ''}.csv`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  filters?.querySelector('[data-reset]')?.addEventListener('click', async () => { if (wrap.dataset.rest) await ensureAll(); if (q) q.value = ''; selects.forEach((s) => (s.value = '')); apply(); });
   apply();
 
   // sorting
@@ -164,7 +203,8 @@ document.querySelectorAll<HTMLElement>('[data-table]').forEach((wrap) => {
     btn.type = 'button'; btn.className = 'sort'; btn.textContent = label;
     th.appendChild(btn);
     th.setAttribute('aria-sort', 'none');
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
+      if (wrap.dataset.rest) await ensureAll();
       const dir = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
       [...table.tHead!.rows[0].cells].forEach((c) => c.hasAttribute('aria-sort') && c.setAttribute('aria-sort', 'none'));
       th.setAttribute('aria-sort', dir);
@@ -172,10 +212,11 @@ document.querySelectorAll<HTMLElement>('[data-table]').forEach((wrap) => {
       const sorted = [...tbody.rows].sort((a, b) => {
         const x = key(a), y = key(b);
         const nx = Number(x), ny = Number(y);
-        const c = x === '' ? 1 : y === '' ? -1 : !isNaN(nx) && !isNaN(ny) ? nx - ny : x.localeCompare(y, 'en', { numeric: true });
+        const c = x === '' ? 1 : y === '' ? -1 : !isNaN(nx) && !isNaN(ny) ? nx - ny : naturalKey(x).localeCompare(naturalKey(y), 'en', { numeric: true });
         return dir === 'ascending' ? c : -c;
       });
       tbody.append(...sorted);
     });
   });
 });
+import './find';

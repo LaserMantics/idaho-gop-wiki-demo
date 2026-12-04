@@ -16,10 +16,12 @@
     "check:a11y": "node scripts/a11y.mjs",
     "shots": "node scripts/screenshots.mjs",
     "check": "npm run check:schema && npm run build && npm run check:paths && npm run check:html",
-    "maps": "node scripts/build-maps.mjs"
+    "maps": "node scripts/build-maps.mjs",
+    "og": "node scripts/og-images.mjs"
   },
   "dependencies": {
-    "astro": "^7.4.14"
+    "astro": "^7.4.14",
+    "minisearch": "^7.2.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

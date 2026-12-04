@@ -1,0 +1,7 @@
+---
+import ChangesPage from '../../../components/ChangesPage.astro';
+import { changePages } from '../../../lib/changes';
+export function getStaticPaths() { return changePages().filter((p) => p.page > 1).map((p) => ({ params: { n: String(p.page) }, props: { page: p.page } })); }
+const { page } = Astro.props as { page: number };
+---
+<ChangesPage page={page} />

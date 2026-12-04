@@ -1,0 +1,37 @@
+---
+// Home hero: large graded-terrain Idaho with all 44 county borders; each county links to its page. Build-time SVG, no JS.
+import { url } from '../lib/url';
+import { geoData as G } from '../lib/geo';
+import { units, pathFor } from '../lib/data';
+const byGeoid = new Map(units('county').filter((u) => u.geo?.geoid).map((u) => [u.geo!.geoid, u]));
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const shapes = Object.entries(G.counties).map(([geoid, d]) => {
+  const pts = [...d.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  // label at the bbox centre, nudged inside narrow shapes by averaging with the vertex centroid
+  const cx = ((Math.min(...xs) + Math.max(...xs)) / 2 + xs.reduce((a, b) => a + b, 0) / xs.length) / 2;
+  const cy = ((Math.min(...ys) + Math.max(...ys)) / 2 + ys.reduce((a, b) => a + b, 0) / ys.length) / 2;
+  const u = byGeoid.get(geoid);
+  return { id: u?.id ?? geoid, d, u, name: u?.name ?? `County ${geoid}`, cx: r1(cx), cy: r1(cy) };
+}).sort((a, b) => a.name.localeCompare(b.name));
+const linked = shapes.filter((s) => s.u).length;
+---
+<figure class="hero-map">
+  <div class="hm-stage">
+    <img src={url('maps/idaho-terrain.webp')} srcset={`${url('maps/idaho-terrain-600.webp')} 600w, ${url('maps/idaho-terrain.webp')} 1000w`}
+      sizes="(max-width: 899px) 86vw, 28rem" width="1000" height={Math.round((1000 * G.h) / G.w)} alt="" decoding="async" fetchpriority="low" />
+    <svg viewBox={`0 0 ${G.w} ${G.h}`} role="group" aria-label={`Map of Idaho's ${shapes.length} counties. ${linked} link to their county pages.`}>
+      {shapes.map((s) => s.u ? (
+        <a href={url(pathFor(s.id, 'county'))} class="hm-a" aria-label={s.name}>
+          <title>{s.name}</title>
+          <path class="hm-county" d={s.d} />
+          <text class="hm-label" x={s.cx} y={s.cy} aria-hidden="true">{s.name.replace(/ County$/, '')}</text>
+        </a>
+      ) : <path class="hm-county hm-county--plain" d={s.d}><title>{s.name}</title></path>)}
+    </svg>
+  </div>
+  <figcaption>
+    <span>Idaho's {shapes.length} counties over shaded relief. Select a county to open its committee page.</span>
+    <small class="lm-attr">Terrain: CGIAR-CSI SRTM. Boundaries: U.S. Census TIGER, 2023.</small>
+  </figcaption>
+</figure>

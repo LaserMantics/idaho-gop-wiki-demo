@@ -7,12 +7,12 @@ import { url } from '../../lib/url';
 const terms = allTerms().filter((t) => termFacets(t).elected).sort((a, b) => (a.sort ?? 50) - (b.sort ?? 50) || a.unit_name.localeCompare(b.unit_name, 'en', { numeric: true }));
 const bodies = units(['elected_body', 'government']);
 ---
-<Base title="Elected officials" section="elected" description="Republican elected officials on record: statewide, congressional, and legislative, each with source and as-of date.">
+<Base title="Elected officials" section="elected" description="Elected officials on record: statewide, congressional, and legislative, each with source and as-of date.">
   <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Elected officials' }]} />
   <section class="hero" style="padding-bottom:0">
     <p class="kicker">Officeholders</p>
     <h1>Elected officials</h1>
-    <p class="lede">{terms.length} offices and leadership posts held by Republicans, as recorded. Filter by office, district, region, status, or computed rating.</p>
+    <p class="lede">{terms.length} offices and leadership posts on record. Filter by office, district, region, status, or computed rating.</p>
     <p class="section-note">Computed rating: the margin over the runner-up in the closer of the latest primary and general for the person's current office (Competitive under 5 points, Lean 5–10, Likely 10–20, Safe 20+; Uncontested when unopposed; Lost when the latest race was lost). Computed by the data build from sourced election rows; each profile cites the race used.</p>
     <p>{bodies.map((b, i) => <>{i > 0 && ' · '}<a href={url(pathFor(b.id, b.unit_type))}>{b.name}</a></>)}</p>
   </section>

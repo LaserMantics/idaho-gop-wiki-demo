@@ -5,19 +5,28 @@ export interface Row { cells: Cell[]; facets?: Record<string, string>; text?: st
 import { url } from '../lib/url';
 interface Props {
   id: string; caption: string; columns: { label: string; nosort?: boolean }[]; rows: Row[];
-  facets?: { key: string; label: string }[]; search?: boolean; stack?: boolean; captionVisible?: boolean;
+  facets?: { key: string; label: string }[]; search?: boolean; stack?: boolean; captionVisible?: boolean; placeholder?: string;
+  csv?: string; presets?: { label: string; query: string }[];
+  rest?: string; pager?: { page: number; pages: number; total: number; shown: number; hrefFor: (n: number) => string; allHref: string };
 }
-const { id, caption, columns, rows, facets = [], search = true, stack = true, captionVisible = false } = Astro.props;
+const { id, caption, columns, rows, facets = [], search = true, stack = true, captionVisible = false, placeholder = 'Name, role, unit…', csv, presets = [], rest, pager } = Astro.props;
 const enhance = facets.length > 0 || search || rows.length > 1;
 ---
-<div data-table={enhance ? id : undefined} id={id}>
+<div data-table={enhance ? id : undefined} id={id} data-rest={rest ? url(rest) : undefined}>
+  {presets.length > 0 && (
+    <nav class="presets" aria-label={`Preset views for ${caption}`}>
+      <span class="kicker">Quick views</span>
+      {presets.map((pr) => <a href={`?${pr.query}#${id}`}>{pr.label}</a>)}
+    </nav>
+  )}
   {(facets.length > 0 || search) && (
     <div class="filters" hidden role="group" aria-label={`Filter ${caption}`}>
-      {search && <label>Filter<input type="search" placeholder="Name, role, unit…" aria-controls={`${id}-t`} /></label>}
+      {search && <label>Filter<input type="search" placeholder={placeholder} aria-controls={`${id}-t`} /></label>}
       {facets.map((f) => (
         <label>{f.label}<select data-facet={f.key} aria-controls={`${id}-t`}><option value="">All</option></select></label>
       ))}
       <button type="button" data-reset>Reset</button>
+      <button type="button" data-csv={csv ?? id}>Download CSV</button>
       <span class="count" data-count aria-live="polite"></span>
     </div>
   )}
@@ -38,4 +47,13 @@ const enhance = facets.length > 0 || search || rows.length > 1;
       </tbody>
     </table>
   </div>
+  {pager && pager.pages > 1 && (
+    <nav class="pager" data-pager aria-label="Pages">
+      <span>Page {pager.page} of {pager.pages} · rows {((pager.page - 1) * pager.shown + 1).toLocaleString('en-US')}–{Math.min(pager.page * pager.shown, pager.total).toLocaleString('en-US')} of {pager.total.toLocaleString('en-US')}</span>
+      {pager.page > 1 && <a href={url(pager.hrefFor(pager.page - 1))} rel="prev">Previous</a>}
+      {Array.from({ length: pager.pages }, (_, i) => i + 1).map((n) => n === pager.page ? <span aria-current="page">{n}</span> : <a href={url(pager.hrefFor(n))}>{n}</a>)}
+      {pager.page < pager.pages && <a href={url(pager.hrefFor(pager.page + 1))} rel="next">Next</a>}
+      <a href={url(pager.allHref)} data-load-all>Show all rows</a>
+    </nav>
+  )}
 </div>

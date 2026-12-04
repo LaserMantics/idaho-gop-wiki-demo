@@ -1,0 +1,11 @@
+---
+// Static roster pages 2..N (the roster works without JavaScript).
+import People from '../index.astro';
+import { PAGE, rosterTerms } from '../../../lib/roster';
+export function getStaticPaths() {
+  const pages = Math.ceil(rosterTerms().length / PAGE);
+  return Array.from({ length: pages - 1 }, (_, i) => ({ params: { n: String(i + 2) }, props: { page: i + 2 } }));
+}
+const { page } = Astro.props as { page: number };
+---
+<People page={page} />

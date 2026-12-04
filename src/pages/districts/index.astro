@@ -7,12 +7,12 @@ import { link, esc } from '../../lib/html';
 const ds = units('legislative_district');
 const who = (ts: any[]) => ts.filter((t) => t.person_id && /^(State Senator|State Representative)/.test(t.role_title) && ['current', 'incoming'].includes(t.status));
 ---
-<Base title="Legislative districts" section="districts" description="Idaho's 35 legislative districts: Republican district committee chairs and legislators on record.">
+<Base title="Legislative districts" section="districts" description="Idaho's 35 legislative districts: district committee chairs and legislators on record, with the counties each district covers.">
   <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Legislative districts' }]} />
   <section class="hero" style="padding-bottom:0">
     <p class="kicker">LD 1–35</p>
     <h1>Legislative districts</h1>
-    <p class="lede">District committee chairs and Republican legislators as recorded, including incoming members of the 69th Legislature where noted.</p>
+    <p class="lede">District committee chairs and legislators on record, including incoming members of the 69th Legislature where noted.</p>
   </section>
   <div class="prose wide">
     <ListTable id="districts-index" caption="Legislative districts"

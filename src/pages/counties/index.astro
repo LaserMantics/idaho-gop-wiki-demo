@@ -1,14 +1,15 @@
 ---
+import { naturalCompare, naturalKey } from '../../lib/natural';
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ListTable from '../../components/ListTable.astro';
 import { units, pathFor } from '../../lib/data';
 import { fmtDate } from '../../lib/format';
 import { esc, srcLabel } from '../../lib/html';
-const cs = units('county').sort((a, b) => a.name.localeCompare(b.name));
+const cs = units('county').sort((a, b) => naturalCompare(a.name, b.name));
 const chairOf = (u: (typeof cs)[number]) => u.terms.find((t) => /^chair(man|woman)?$/i.test(t.role_title));
 ---
-<Base title="Counties" section="counties" description="All 44 Idaho Republican county central committees: chair, region, seats on record.">
+<Base title="Counties" section="counties" description="All 44 Idaho Republican county central committees: chair, region, legislative districts, precinct seats on record.">
   <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Counties' }]} />
   <section class="hero" style="padding-bottom:0">
     <p class="kicker">County central committees</p>
@@ -22,7 +23,7 @@ const chairOf = (u: (typeof cs)[number]) => u.terms.find((t) => /^chair(man|woma
         facets: { region: u.region?.name ?? '' },
         cells: [
           { text: u.name, href: pathFor(u.id, 'county') },
-          u.region ? { text: u.region.name, href: pathFor(u.region.id, 'region'), sort: u.region.name.replace('Region ', '').padStart(5) } : { text: '—' },
+          u.region ? { text: u.region.name, href: pathFor(u.region.id, 'region'), sort: naturalKey(u.region.name) } : { text: '—' },
           c?.person_id ? { text: '', sort: c.person_name ?? '', html: `<a href="${esc(import.meta.env.BASE_URL + pathFor(c.person_id))}">${esc(c.person_name)}</a>${s ? `<br><span class="fact-src">${srcLabel(s)} · as of ${esc(fmtDate(c.as_of))}</span>` : ''}` } : { text: 'Not recorded', muted: true, sort: '~' },
           { text: `${u.terms.filter((t) => t.person_id).length} / ${u.terms.length}`, sort: u.terms.filter((t) => t.person_id).length, num: true },
           { text: String(u.counts.precincts ?? 0), sort: u.counts.precincts ?? 0, num: true },

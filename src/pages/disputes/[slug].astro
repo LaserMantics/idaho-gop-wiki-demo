@@ -19,7 +19,7 @@ d.accounts.forEach((a) => notes.add(a.source_ids));
 const parts = (d.participants ?? []);
 const kind = { lawsuit: 'Lawsuit', censure: 'Censure', internal_dispute: 'Internal dispute', other: 'Conflicting sources' }[d.kind] ?? d.kind;
 ---
-<Base title={d.title} section="disputes" description={`${kind}: ${d.title}. Accounts attributed to their sources; not reconciled.`}>
+<Base ogType="dispute" title={d.title} section="disputes" description={`${kind}: ${d.title}. Accounts attributed to their sources; not reconciled.`}>
   <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Disputes', href: 'disputes/' }, { label: d.title }]} />
   <Masthead kicker={kind} title={d.title} dek={d.neutrality_note}
     facts={[{ label: 'Status', value: d.status === 'unreconciled' ? 'Unreconciled' : 'Resolved per source' },

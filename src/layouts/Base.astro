@@ -3,8 +3,9 @@ import '../styles/global.css';
 import { url } from '../lib/url';
 import { db, isSample, counts } from '../lib/data';
 import { fmtDate } from '../lib/format';
-interface Props { title: string; description?: string; section?: string; noindex?: boolean }
-const { title, description, section = '', noindex = false } = Astro.props;
+export type OgType = 'home' | 'person' | 'county' | 'district' | 'region' | 'organization' | 'dispute' | 'list';
+interface Props { title: string; description?: string; section?: string; noindex?: boolean; ogType?: OgType; ogImage?: string | null }
+const { title, description, section = '', noindex = false, ogType = section === 'home' ? 'home' : 'list', ogImage = null } = Astro.props;
 const m = db().manifest;
 const c = counts();
 const nav = [
@@ -17,10 +18,19 @@ const nav = [
   { href: 'organizations/', label: 'Party & auxiliaries', key: 'organizations' },
   { href: 'disputes/', label: 'Disputes', key: 'disputes', n: c.disputes },
   { href: 'index/', label: 'Index', key: 'index' },
+  { href: 'changes/', label: 'Recent changes', key: 'changes' },
 ];
 const fullTitle = section === 'home' ? `The Record — Idaho Republican Party, documented` : `${title} — The Record`;
 const desc = description ?? 'Independent, sourced directory of the Idaho Republican Party. Not an official party or state website.';
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+// Open Graph: absolute, base-aware URLs on the configured site. One Spine-style card per page type (public/og/, scripts/og-images.mjs).
+const ogImg = new URL(url(ogImage ?? `og/${ogType}.jpg`), Astro.site).toString();
+const ogKind = ogType === 'person' ? 'profile' : ogType === 'home' || ogType === 'list' ? 'website' : 'article';
+// "Report an error": prefilled public GitHub issue (no e-mail).
+const issueUrl = 'https://github.com/LaserMantics/idaho-gop-wiki-demo/issues/new?' + new URLSearchParams({
+  title: `Error report: ${title}`,
+  body: `Page: ${canonical}\nTitle: ${fullTitle}\nData as of: ${m.as_of}\n\nWhat is wrong?\n\n\nWhat is correct (with a public source link, if you have one)?\n\n`,
+}).toString().replace(/\+/g, '%20');
 ---
 <!doctype html>
 <html lang="en" class="no-js">
@@ -33,8 +43,19 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
   {noindex && <meta name="robots" content="noindex" />}
   <meta name="theme-color" content="#1F211C" />
   <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+  <meta property="og:site_name" content="The Record" />
+  <meta property="og:type" content={ogKind} />
+  <meta property="og:url" content={canonical} />
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={desc} />
+  <meta property="og:image" content={ogImg} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={`The Record: ${title}`} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={fullTitle} />
+  <meta name="twitter:description" content={desc} />
+  <meta name="twitter:image" content={ogImg} />
   <script is:inline>document.documentElement.classList.replace('no-js','js');</script>
 </head>
 <body>
@@ -77,6 +98,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
       </main>
       <footer class="site-footer">
         <p>{m.disclaimer}</p>
+        <p><a href={issueUrl} rel="noopener" class="report-link">Report an error on this page</a> · <a href={url('changes/')}>Recent changes</a> · Every fact cites a public source and an as-of date.</p>
         <p>Data as of {fmtDate(m.as_of)} (America/Boise). Generated {m.generated_at.slice(0, 10)}. Palette and type from Gem State Photos.</p>
       </footer>
     </div>

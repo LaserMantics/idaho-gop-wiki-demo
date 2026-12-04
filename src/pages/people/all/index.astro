@@ -1,0 +1,16 @@
+---
+// Every roster row on one page: loaded by the People table on first filter/sort, and a no-JS "show all" view.
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import RosterTable from '../../../components/RosterTable.astro';
+import { rosterTerms } from '../../../lib/roster';
+const terms = rosterTerms();
+---
+<Base title="People, all rows" section="people" noindex description="Every recorded role in the directory on a single page.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'People', href: 'people/' }, { label: 'All rows' }]} />
+  <section class="hero" style="padding-bottom:0"><p class="kicker">Roster</p><h1>People: all rows</h1>
+    <p class="lede">All {terms.length.toLocaleString('en-US')} recorded roles on one page. This page is large; the paged roster is lighter on phones.</p></section>
+  <div class="prose wide">
+    <RosterTable id="people-roster" caption="All named roles on record" terms={terms} facets={['group', 'region', 'county', 'district', 'role', 'level', 'status']} />
+  </div>
+</Base>

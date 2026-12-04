@@ -280,8 +280,8 @@ dialog.search::backdrop { background: var(--scrim); }
 .lm-legend { list-style: none; margin: 0 0 .3rem; padding: 0; display: grid; gap: .2rem; }
 .lm-legend li { display: flex; align-items: center; gap: .45rem; line-height: 1.25; }
 .lm-sw { flex: none; width: .95rem; height: .7rem; border-radius: 2px; }
-.lm-sw--county { background: color-mix(in srgb, var(--sage) 62%, var(--paper)); border: 1px solid #4E5F48; }
-.lm-sw--district { border: 2px solid var(--amber); background: color-mix(in srgb, var(--amber) 10%, var(--paper)); }
+.lm-sw--county { background: color-mix(in srgb, var(--sage) 72%, var(--paper)); border: 1px solid #3E4B39; }
+.lm-sw--district { border: 2px solid var(--amber); background: color-mix(in srgb, var(--amber) 16%, var(--paper)); box-shadow: 0 0 0 1px var(--paper); }
 .lm-sw--region { background: color-mix(in srgb, var(--dust) 28%, var(--paper)); border: 1px solid var(--line-strong); }
 .lm-attr { display: block; font-size: .64rem; line-height: 1.3; color: var(--ink-2); }
 @media (max-width: 1100px) {
@@ -309,7 +309,9 @@ dialog.search::backdrop { background: var(--scrim); }
 .lm-box { fill: none; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .lm-inset-bg { fill: var(--paper-2); }
 .lm-inset-frame { fill: none; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.lm-county { fill-opacity: .78; }
+.lm-county { fill-opacity: .72; stroke: #3E4B39; stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
+.lm-district { stroke-width: 2.6; fill-opacity: .16; }
+.lm-district-halo { fill: none; stroke: var(--paper); stroke-width: 4.6; stroke-opacity: .85; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 
 /* ---------------------------------------------------------------- contract 0.2: links, merged note, computed rating, faction notes, sides */
 .mast-links { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .7rem; }
@@ -332,3 +334,70 @@ a.chip-muted:hover { border-color: var(--ink-2); }
 .sides li { padding: .6rem .8rem; border: 1px solid var(--line); background: var(--paper); }
 .sides .lbl { font: 600 .66rem/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 .25rem; }
 .sides p { margin: 0; }
+
+/* ---------------------------------------------------------------- unit silhouette (masthead image slot) */
+.mast .silhouette { margin: 0; }
+.mast .silhouette svg { width: 13rem; aspect-ratio: 5/7; display: block; overflow: hidden; }
+.mast .silhouette .sil-tint { fill: var(--sage); fill-opacity: .16; stroke: none; }
+.mast .silhouette--district .sil-tint { fill: var(--amber); fill-opacity: .12; }
+.mast .silhouette .sil-line { fill: none; stroke: var(--ink); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.mast .silhouette--region .sil-line { stroke-width: 1px; }
+@media (max-width: 899px) {
+  .mast .silhouette svg { width: 7.2rem; }
+}
+@media (max-width: 480px) {
+  .mast__inner.has-silhouette { grid-template-columns: 6.5rem minmax(0, 1fr); align-items: start; }
+  .mast__inner.has-silhouette > figure.silhouette { display: block; }
+  .mast__inner.has-silhouette .mast__map { grid-column: 1 / -1; }
+  .mast .silhouette svg { width: 6.5rem; }
+}
+@media (forced-colors: active) {
+  .mast .silhouette .sil-line { stroke: CanvasText; }
+}
+
+/* ---------------------------------------------------------------- home hero map */
+.hero--map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 28rem); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; max-width: var(--wide); }
+.hero-map { margin: 0; }
+.hm-stage { position: relative; padding: .7rem; background: var(--paper-2); border: 1px solid var(--line); box-shadow: inset 0 0 0 4px var(--paper); }
+.hm-stage img { display: block; width: 100%; height: auto; }
+.hm-stage svg { position: absolute; inset: .7rem; width: calc(100% - 1.4rem); height: calc(100% - 1.4rem); overflow: visible; }
+.hm-county { fill: transparent; stroke: var(--ink); stroke-opacity: .42; stroke-width: .5; stroke-linejoin: round; transition: fill .15s var(--ease); }
+.hm-a { outline: none; }
+.hm-a:hover .hm-county, .hm-a:focus-visible .hm-county { fill: var(--sage); fill-opacity: .62; stroke: #3E4B39; stroke-opacity: 1; stroke-width: 1.2; }
+.hm-a:focus-visible .hm-county { stroke: var(--ink); stroke-width: 1.8; }
+.hm-label { font: 600 7px/1 var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 2.2px; text-anchor: middle; dominant-baseline: middle; opacity: 0; pointer-events: none; }
+.hm-a:hover .hm-label, .hm-a:focus-visible .hm-label { opacity: 1; }
+.hero-map figcaption { margin-top: .55rem; font-size: .78rem; color: var(--ink-2); display: grid; gap: .2rem; }
+@media (max-width: 899px) {
+  .hero--map { grid-template-columns: minmax(0, 1fr); }
+  .hero-map { max-width: 24rem; width: 100%; justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-county { transition: none; } }
+@media (forced-colors: active) { .hm-a:focus-visible .hm-county, .hm-a:hover .hm-county { fill: Highlight; } }
+
+/* ---------------------------------------------------------------- find my officials */
+.find { margin-top: 1.6rem; padding: 1rem 1.1rem; border: 1px solid var(--line-strong); background: var(--paper-2); max-width: 38rem; }
+.find h2 { margin: 0 0 .6rem; }
+.find__form { display: flex; flex-wrap: wrap; gap: .8rem; }
+.find__form label { display: grid; gap: .25rem; font: 600 .66rem/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); flex: 1 1 12rem; }
+.find__form select { font: 400 .95rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; padding: .45rem .5rem; border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink); }
+.find__card { margin-top: .9rem; border-top: 1px solid var(--line); padding-top: .7rem; font-size: .9rem; }
+.find__card h3 { font-size: 1.5rem; margin: 0 0 .3rem; }
+.find__card h4 { font: 600 .66rem/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin: .8rem 0 .3rem; }
+.find__card ul { margin: 0; padding-left: 1.1rem; } .find__card li { margin: .15rem 0; }
+.find__lds > li { margin-bottom: .45rem; }
+.find__note { margin: .6rem 0 0; color: var(--ink-2); }
+.presets { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .9rem; margin: 0 0 .8rem; font-size: .88rem; }
+.presets .kicker { margin: 0; }
+.pager { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: baseline; margin: 1rem 0; font-size: .88rem; }
+.pager > span:first-child { flex-basis: 100%; color: var(--ink-2); }
+.pager [aria-current] { font-weight: 600; text-decoration: none; padding: 0 .2rem; border-bottom: 2px solid var(--ink); }
+.changes { list-style: none; padding: 0; margin: 0; }
+.changes li { border-top: 1px solid var(--line); padding: .8rem 0; }
+.changes li p { margin: .2rem 0; }
+.report-link { font-weight: 500; }
+.nodate { color: var(--ink-2); }
+@media (max-width: 899px) {
+  .chapters ol { mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
+}
+.mast .silhouette .sil-inner { fill: none; stroke: #1F211C; stroke-opacity: .35; stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 3 2; }

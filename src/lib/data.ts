@@ -12,13 +12,14 @@
  * manifest.contract_version is checked first; an unsupported MAJOR version fails the build.
  */
 import fs from 'node:fs';
+import { naturalCompare } from './natural';
 import path from 'node:path';
 import type {
   PersonPage, UnitPage, DisputePage, IndexEntry, Manifest, Term, Ref, UnitType, Source, Redirect,
 } from './types';
 
 export const SUPPORTED_MAJOR = 0;          // contract 0.x.y
-export const SUPPORTED_MINOR_MAX = 2;      // newest minor this front end was written against (newer minors: optional fields only)
+export const SUPPORTED_MINOR_MAX = 3;      // newest minor this front end was written against (newer minors: optional fields only)
 const ROOT = process.cwd();
 function resolveDataDir(): string {
   const env = process.env.WIKI_DATA_DIR;
@@ -59,8 +60,6 @@ export function db() {
   const units = new Map<string, UnitPage>();
   for (const f of listDir('unit')) {
     const u = readJSON<UnitPage>(`unit/${f}`);
-    // Data guard: skip units with a blank name (e.g. a placeholder row imported as a unit). Reported to the back end.
-    if (!u.name?.trim()) { console.warn(`[wiki data] skipping unit with empty name: ${u.id}`); continue; }
     units.set(u.id, u);
   }
   const disputes = new Map<string, DisputePage>();
@@ -72,13 +71,11 @@ export function db() {
 /** True when building from the 25-file contract sample (pages link to entries that are not in it). */
 export const isSample = () => process.env.WIKI_DATA === 'sample' || DATA_DIR.includes(`${path.sep}contract${path.sep}sample`);
 
-/** Photos: person.photo.file is a file name in /workspace/idaho-gop-org/photos, resized into public/photos/ by scripts/prepare-photos.mjs. */
-const PHOTO_OUT = path.resolve(ROOT, 'public/photos');
+/** Photos (contract 0.3): person.photo.path relative to the data dir, copied into public/ by scripts/prepare-photos.mjs. */
+const PUBLIC = path.resolve(ROOT, 'public');
 export function photoPath(p: PersonPage): string | null {
-  const f = p.photo?.file;
-  if (!f) return null;
-  const out = f.replace(/\.[a-z0-9]+$/i, '.jpg');
-  return fs.existsSync(path.join(PHOTO_OUT, out)) ? `photos/${out}` : null;
+  const rel = p.photo?.path;
+  return rel && fs.existsSync(path.join(PUBLIC, rel)) ? rel : null;
 }
 
 /** Counts computed from the files actually loaded (works for the sample too). */
@@ -119,7 +116,7 @@ export const exists = (id: string | null | undefined) => {
 };
 
 // ---------------------------------------------------------------- queries
-export const people = () => [...db().people.values()].sort((a, b) => a.name.localeCompare(b.name));
+export const people = () => [...db().people.values()].sort((a, b) => naturalCompare(a.name, b.name));
 export const units = (type?: UnitType | UnitType[]) => {
   const ts = type ? (Array.isArray(type) ? type : [type]) : null;
   return [...db().units.values()]
@@ -200,7 +197,7 @@ export function backlinks(id: string): Ref[] {
       const u = d.units.get(fid); if (u) return { id: fid, name: u.name, type: u.unit_type };
       const x = d.disputes.get(fid)!; return { id: fid, name: x.title, type: 'dispute' };
     })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => naturalCompare(a.name, b.name));
 }
 
 // ---------------------------------------------------------------- redirects (contract 0.2: redirects.json + person.former_slugs)

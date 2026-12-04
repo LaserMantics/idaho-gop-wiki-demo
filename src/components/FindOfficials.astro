@@ -1,0 +1,25 @@
+---
+// Home "Find my officials" picker: county -> precinct. Progressive enhancement; without JS it links to the county list.
+import { url } from '../lib/url';
+import { units, pathFor } from '../lib/data';
+const counties = units('county').sort((a, b) => a.name.localeCompare(b.name));
+---
+<section class="find" aria-labelledby="find-h" data-find={url('find-officials.json')} data-base={url('')}>
+  <h2 id="find-h" class="kicker">Find my officials</h2>
+  <form class="find__form" action={url('counties/')} method="get">
+    <label>County
+      <select name="county" data-find-county>
+        <option value="">Choose a county…</option>
+        {counties.map((c) => <option value={c.slug} data-url={url(pathFor(c.id, 'county'))}>{c.name}</option>)}
+      </select>
+    </label>
+    <label>Precinct
+      <select name="precinct" data-find-precinct disabled>
+        <option value="">Choose a county first</option>
+      </select>
+    </label>
+    <noscript><button type="submit" class="btn">Browse counties</button></noscript>
+  </form>
+  <div class="find__out" data-find-out aria-live="polite"></div>
+  <p class="small find__note">Pick your county, then your precinct. Address lookup is not available yet.</p>
+</section>

@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import { url } from '../lib/url';
+import { exists, pathFor, db } from '../lib/data';
+import { fmtDate } from '../lib/format';
+import { changePages } from '../lib/changes';
+import { srcLabel } from '../lib/html';
+interface Props { page: number }
+const { page } = Astro.props;
+const all = changePages();
+const cur = all.find((p) => p.page === page);
+const pageHref = (n: number) => (n === 1 ? 'changes/' : `changes/page/${n}/`);
+const kindLabel = (k: string) => k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+// sources: resolve through the subject pages' sources maps (change entries carry ids only)
+const srcFor = (id: string, subjects: { id: string }[]) => {
+  for (const s of subjects) {
+    const d = db(); const e = d.people.get(s.id) ?? d.units.get(s.id) ?? d.disputes.get(s.id);
+    if (e?.sources?.[id]) return e.sources[id];
+  }
+  return null;
+};
+---
+<Base title={page > 1 ? `Recent changes, page ${page}` : 'Recent changes'} section="changes" description="What changed in the record: new and removed people, units and roles, status changes and imports, newest first, with links and sources.">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Recent changes' }]} />
+  <section class="hero" style="padding-bottom:0">
+    <p class="kicker">Change log</p>
+    <h1>Recent changes</h1>
+    <p class="lede">{cur ? `${cur.total.toLocaleString('en-US')} changes recorded by the data build, newest first.` : 'No change feed is available in this data build.'}</p>
+  </section>
+  <div class="prose">
+    {cur ? (
+      <ol class="changes">
+        {cur.changes.map((c) => (
+          <li>
+            <p class="kicker" style="margin:0">{fmtDate(c.date)} · {kindLabel(c.kind)}</p>
+            <p>{c.summary}</p>
+            {c.subjects.length > 0 && <p class="small">{c.subjects.map((s, i) => <>{i > 0 && ', '}{exists(s.id) ? <a href={url(pathFor(s.id, s.type))}>{s.name}</a> : s.name}</>)}</p>}
+            {c.source_ids.length > 0 && <p class="fact-src">{c.source_ids.map((id) => srcFor(id, c.subjects)).filter(Boolean).map((s, i) => <>{i > 0 && ' · '}<Fragment set:html={srcLabel(s!)} /></>)} · as of {fmtDate(c.as_of)}</p>}
+          </li>
+        ))}
+      </ol>
+    ) : <p class="note-neutral">The data build did not include changes.json, so there is nothing to show yet.</p>}
+    {cur && cur.pages > 1 && (
+      <nav class="pager" aria-label="Pages">
+        <span>Page {page} of {cur.pages}</span>
+        {Array.from({ length: cur.pages }, (_, i) => i + 1).map((n) => n === page ? <span aria-current="page">{n}</span> : <a href={url(pageHref(n))}>{n}</a>)}
+      </nav>
+    )}
+  </div>
+</Base>

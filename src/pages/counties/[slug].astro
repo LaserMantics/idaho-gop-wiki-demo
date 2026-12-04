@@ -9,6 +9,6 @@ export function getStaticPaths() {
 const { u } = Astro.props as { u: UnitPage };
 const sectionKey = 'counties' === 'offices' ? 'elected' : 'counties';
 ---
-<Base title={u.name} section={sectionKey} description={`${u.name}: officers and seats on record, each with its source and as-of date.`}>
+<Base ogType="county" title={u.name} section={sectionKey} description={`${u.name}: officers, legislative districts, precinct committee seats and legislators on record, each with its source and as-of date.`}>
   <UnitArticle u={u} />
 </Base>

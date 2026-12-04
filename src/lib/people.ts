@@ -20,11 +20,10 @@ export { unit };
 
 // ---------------------------------------------------------------- computed rating (contract 0.2 person.vulnerability)
 import type { Vulnerability, VulnRace, ElectionRec } from './types';
-/** The election row the rating was computed from (matched by year, type, office), for its source. */
-export function vulnRow(p: PersonPage): ElectionRec | null {
-  const e = p.vulnerability?.election_used;
-  if (!e) return null;
-  return p.elections.find((r) => r.year === e.year && r.type === e.type && r.office === e.office) ?? null;
+/** The election rows the rating was computed from (contract 0.3: vulnerability.election_ids, stable ids). */
+export function vulnRows(p: PersonPage): ElectionRec[] {
+  const ids = new Set(p.vulnerability?.election_ids ?? []);
+  return p.elections.filter((r) => r.id && ids.has(r.id));
 }
 const raceName = (r: VulnRace) => [r.year, r.type, r.office ? `for ${r.office}` : ''].filter(Boolean).join(' ');
 const pts = (n: number) => `${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 })} pts`;
@@ -39,3 +38,10 @@ export function vulnSentence(v: Vulnerability): string {
   return `${r.result === 'won' ? 'Won' : 'Ran in'} the ${raceName(r)}${pct}${m != null ? `; margin over the runner-up ${pts(m)}` : ''}.`;
 }
 export const vulnBands = 'Bands by margin over the runner-up: Competitive under 5 points, Lean 5 to under 10, Likely 10 to under 20, Safe 20 or more; Uncontested when unopposed; Lost when the latest race for the office was lost.';
+
+// ---------------------------------------------------------------- affiliation note (contract 0.3.1)
+/** person.affiliation_note {text, source_ids, as_of} | null. Rendered only when non-null (and sourced). */
+export function affiliationNote(p: PersonPage) {
+  const a = p.affiliation_note;
+  return a && a.text?.trim() && (a.source_ids ?? []).length ? a : null;
+}

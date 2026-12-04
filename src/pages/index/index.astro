@@ -1,4 +1,5 @@
 ---
+import { naturalCompare } from '../../lib/natural';
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { units, people, disputes, pathFor } from '../../lib/data';
@@ -7,16 +8,16 @@ import { unitTypeLabel } from '../../lib/format';
 const groups: { title: string; id: string; items: { href: string; label: string; i?: string }[] }[] = [
   { title: 'State party', id: 'state', items: units('state_party').map((u) => ({ href: pathFor(u.id, u.unit_type), label: u.name, i: `${u.counts.named} seats` })) },
   { title: 'Regions', id: 'regions', items: units('region').map((u) => ({ href: pathFor(u.id, 'region'), label: u.name, i: `${u.counties?.length ?? 0} counties` })) },
-  { title: 'Counties', id: 'counties', items: units('county').sort((a, b) => a.name.localeCompare(b.name)).map((u) => ({ href: pathFor(u.id, 'county'), label: u.name, i: u.region?.name.replace('Region ', '') })) },
+  { title: 'Counties', id: 'counties', items: units('county').sort((a, b) => naturalCompare(a.name, b.name)).map((u) => ({ href: pathFor(u.id, 'county'), label: u.name, i: u.region?.name.replace('Region ', '') })) },
   { title: 'Legislative districts', id: 'districts', items: units('legislative_district').map((u) => ({ href: pathFor(u.id, u.unit_type), label: `LD ${u.number}`, i: `${u.counts.named} named` })) },
   { title: 'Elected offices', id: 'offices', items: units(['elected_body', 'government']).map((u) => ({ href: pathFor(u.id, u.unit_type), label: u.name })) },
-  { title: 'Auxiliaries & clubs', id: 'auxiliaries', items: units(['auxiliary', 'auxiliary_chapter', 'executive_committee']).sort((a, b) => a.name.localeCompare(b.name)).map((u) => ({ href: pathFor(u.id, u.unit_type), label: u.name, i: unitTypeLabel[u.unit_type] })) },
+  { title: 'Auxiliaries & clubs', id: 'auxiliaries', items: units(['auxiliary', 'auxiliary_chapter', 'executive_committee']).sort((a, b) => naturalCompare(a.name, b.name)).map((u) => ({ href: pathFor(u.id, u.unit_type), label: u.name, i: unitTypeLabel[u.unit_type] })) },
   { title: 'Disputes', id: 'disputes', items: disputes().map((d) => ({ href: pathFor(d.id), label: d.title })) },
 ];
 const ps = people();
 const letters = [...new Set(ps.map((p) => (p.name.split(' ').slice(-1)[0][0] ?? '#').toUpperCase()))].sort();
 const byLetter = (l: string) => ps.filter((p) => (p.name.split(' ').slice(-1)[0][0] ?? '#').toUpperCase() === l)
-  .sort((a, b) => a.name.split(' ').slice(-1)[0].localeCompare(b.name.split(' ').slice(-1)[0]) || a.name.localeCompare(b.name));
+  .sort((a, b) => a.name.split(' ').slice(-1)[0].localeCompare(b.name.split(' ').slice(-1)[0]) || naturalCompare(a.name, b.name));
 ---
 <Base title="Index" section="index" description="Category index and A–Z list of every page in the record.">
   <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Index' }]} />

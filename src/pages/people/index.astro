@@ -2,19 +2,29 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import RosterTable from '../../components/RosterTable.astro';
-import { allTerms, people, db } from '../../lib/data';
+import { people, db } from '../../lib/data';
+import { PAGE, rosterTerms, pageHref } from '../../lib/roster';
 import { fmtDate } from '../../lib/format';
-const terms = allTerms().filter((t) => t.person_id).sort((a, b) => (a.person_name ?? '').localeCompare(b.person_name ?? ''));
+const terms = rosterTerms();
+const page = Number((Astro.props as { page?: number }).page ?? 1);
+const pages = Math.ceil(terms.length / PAGE);
+const chunk = terms.slice((page - 1) * PAGE, page * PAGE);
 const m = db().manifest;
 ---
-<Base title="People" section="people" description="Every person on record in the Idaho Republican Party directory, with role, unit, region, and source.">
+<Base title={page > 1 ? `People, page ${page}` : 'People'} section="people" description="Every person on record in the Idaho Republican Party directory, with role, unit, region, and source.">
   <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'People' }]} />
   <section class="hero" style="padding-bottom:0">
     <p class="kicker">Roster</p>
     <h1>People</h1>
-    <p class="lede">{people().length.toLocaleString('en-US')} people holding {terms.length.toLocaleString('en-US')} recorded roles. Filter by region, county, district, role, or level; click a column to sort. Data as of {fmtDate(m.as_of)}.</p>
+    <p class="lede">{people().length.toLocaleString('en-US')} people holding {terms.length.toLocaleString('en-US')} recorded roles. Filter by region, county, district, role, or level, or start from a quick view; click a column to sort. Filtering loads the full roster. Data as of {fmtDate(m.as_of)}.</p>
   </section>
   <div class="prose wide">
-    <RosterTable id="people-roster" caption="All named roles on record" terms={terms} facets={['region', 'county', 'district', 'role', 'level', 'status']} />
+    <RosterTable id="people-roster" caption="All named roles on record" terms={chunk} rest="people/all/" pager={{ page, pages, total: terms.length, shown: PAGE, hrefFor: pageHref, allHref: 'people/all/' }} facets={['group', 'region', 'county', 'district', 'role', 'level', 'status']}
+      presets={[
+        { label: 'All county chairs', query: 'group=County+chairs&status=Current' },
+        { label: 'All state committee members', query: 'group=State+committee+members&status=Current' },
+        { label: 'All legislators', query: 'group=Legislators' },
+        { label: 'Region chairs', query: 'group=Region+chairs' },
+      ]} />
   </div>
 </Base>

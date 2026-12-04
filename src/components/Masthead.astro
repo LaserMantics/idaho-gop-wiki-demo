@@ -4,12 +4,13 @@ import { url } from '../lib/url';
 import { fmtDate } from '../lib/format';
 export interface MastFact { label: string; value: string; href?: string; nums?: number[]; asOf?: string | null; chip?: boolean }
 export interface MastLink { kind: string; platform: string; url: string; text: string; nums: number[]; asOf: string | null }
+import type { Silhouette as MastSilhouette } from '../lib/geo';
 interface Props {
   kicker: string; title: string; dek?: string | null; facts?: MastFact[];
-  photo?: { src: string; alt: string; sourceUrl: string | null; asOf: string | null } | null;
-  monogram?: string | null; badges?: string[]; links?: MastLink[];
+  photo?: { src: string; alt: string; sourceUrl: string | null; asOf: string | null; width?: number; height?: number } | null;
+  monogram?: string | null; silhouette?: MastSilhouette | null; badges?: string[]; links?: MastLink[];
 }
-const { kicker, title, dek, facts = [], photo, monogram, badges = [], links = [] } = Astro.props;
+const { kicker, title, dek, facts = [], photo, monogram, silhouette = null, badges = [], links = [] } = Astro.props;
 // Simple line icons for contact kinds; social platforms are labelled by name (no brand marks bundled).
 const ICON: Record<string, string> = {
   website: 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.5 5.3 8s.9 4.6 2.7 6.5',
@@ -19,14 +20,30 @@ const ICON: Record<string, string> = {
 };
 const iconFor = (k: string) => ICON[k] ?? ICON.link;
 const iconKinds = new Set(['website', 'email', 'phone']);
-const hasMap = Astro.slots.has('map');
+// Render the slot first: Astro.slots.has() is true even when the slotted expression is false (empty map column bug).
+const mapHtml = Astro.slots.has('map') ? (await Astro.slots.render('map')).trim() : '';
+const hasMap = mapHtml.length > 0;
 ---
 <header class="mast">
-  <div class:list={['mast__inner', { 'no-portrait': !photo && !monogram, 'has-map': hasMap }]}>
+  <div class:list={['mast__inner', { 'no-portrait': !photo && !monogram && !silhouette, 'has-map': hasMap, 'has-silhouette': Boolean(silhouette) && !photo }]}>
     {photo ? (
       <figure>
-        <img src={url(photo.src)} alt={photo.alt} width="440" height="616" decoding="async" fetchpriority="high" />
+        <img src={url(photo.src)} alt={photo.alt} width={photo.width ?? 440} height={photo.height ?? 616} decoding="async" fetchpriority="high" />
         <figcaption>Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} rel="noopener">{new URL(photo.sourceUrl).hostname.replace(/^www\./, '')}</a> : 'source not recorded'}{photo.asOf && <>, as of {fmtDate(photo.asOf)}</>}</figcaption>
+      </figure>
+    ) : silhouette ? (
+      <figure class:list={['silhouette', `silhouette--${silhouette.kind}`]}>
+        <svg viewBox={silhouette.viewBox} role="img" aria-labelledby="sil-title" focusable="false">
+          <title id="sil-title">{silhouette.alt}</title>
+          <defs><clipPath id="sil-clip">{silhouette.paths.map((d) => <path d={d} />)}</clipPath></defs>
+          <g clip-path="url(#sil-clip)">
+            <image href={url(silhouette.terrain.file)} x={silhouette.terrain.x} y={silhouette.terrain.y}
+              width={silhouette.terrain.w} height={silhouette.terrain.h} preserveAspectRatio="none" />
+            {silhouette.paths.map((d) => <path class="sil-tint" d={d} />)}
+            {silhouette.inner?.length > 0 && <path class="sil-inner" d={silhouette.inner.join('')} />}
+          </g>
+          {silhouette.paths.map((d) => <path class="sil-line" d={d} />)}
+        </svg>
       </figure>
     ) : monogram ? (
       <figure><div class="monogram" aria-hidden="true">{monogram}</div></figure>
@@ -68,6 +85,6 @@ const hasMap = Astro.slots.has('map');
         </div>
       )}
     </div>
-    {hasMap && <div class="mast__map"><slot name="map" /></div>}
+    {hasMap && <div class="mast__map"><Fragment set:html={mapHtml} /></div>}
   </div>
 </header>

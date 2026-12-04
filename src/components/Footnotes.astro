@@ -12,7 +12,7 @@ const kindLabel: Record<string, string> = { official_party: 'party', government:
     <ol>
       {list.map(({ n, s }) => (
         <li id={`fn-${n}`}>
-          {s.url ? <a href={s.url} rel="noopener">{s.title ?? s.url.replace(/^https?:\/\/(www\.)?/, '')}</a> : <span>{s.title ?? 'Untitled citation'} <span class="badge">citation only</span></span>}
+          {s.url ? <a href={s.url} rel="noopener">{s.title?.trim() || new URL(s.url).hostname.replace(/^www\./, '')}</a> : <span>{s.title ?? 'Untitled citation'} <span class="badge">citation only</span></span>}
           <span class="pub"> — {s.publisher}, {kindLabel[s.kind] ?? s.kind}{s.is_archive && ' (archive)'}; checked {fmtDate(s.retrieved)}.</span>
         </li>
       ))}

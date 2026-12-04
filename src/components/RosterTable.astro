@@ -4,12 +4,21 @@ import ListTable, { type Row } from './ListTable.astro';
 import { termFacets, exists, pathFor, unit, db } from '../lib/data';
 import { fmtDate, statusLabel } from '../lib/format';
 import { esc, srcLabel } from '../lib/html';
+import { naturalKey } from '../lib/natural';
 import type { Term } from '../lib/types';
-interface Props { id: string; caption: string; terms: Term[]; facets?: string[]; showUnit?: boolean; rating?: boolean }
-const { id, caption, terms, facets = ['region', 'county', 'district', 'role', 'level', 'status'], showUnit = true, rating = false } = Astro.props;
+interface Props { id: string; caption: string; terms: Term[]; facets?: string[]; showUnit?: boolean; rating?: boolean; presets?: { label: string; query: string }[]; rest?: string; pager?: any }
+const { id, caption, terms, facets = ['region', 'county', 'district', 'role', 'level', 'status'], showUnit = true, rating = false, presets = [], rest, pager } = Astro.props;
 // contract 0.2 person.vulnerability: computed rating for the person's current office (shown only where it fits: elected roster)
 const BAND = ['Competitive', 'Lean', 'Likely', 'Safe', 'Uncontested', 'Lost'];
-const LABEL: Record<string, string> = { region: 'Region', county: 'County', district: 'District', role: 'Role', office: 'Office', level: 'Level', status: 'Status', rating: 'Computed rating' };
+const LABEL: Record<string, string> = { region: 'Region', county: 'County', district: 'District', role: 'Role', office: 'Office', level: 'Level', status: 'Status', rating: 'Computed rating', group: 'View' };
+// Cross-cutting groups used by the preset views (a role can be in at most one group).
+const groupOf = (t: Term) =>
+  t.unit_type === 'county' && /^chair(man|woman)?$/i.test(t.role_title) ? 'County chairs'
+  : t.unit_type === 'county' && /^state committee(man|woman)$/i.test(t.role_title) ? 'State committee members'
+  : (t.unit_type === 'elected_body' && /^state (senator|representative)/i.test(t.role_title)) ? 'Legislators'
+  : t.unit_type === 'region' && /^region chair/i.test(t.role_title) ? 'Region chairs'
+  : t.unit_type === 'precinct' ? 'Precinct committee'
+  : 'Other roles';
 const roleGroup = (r: string) => r.replace(/\s*\(.*\)\s*$/, '').replace(/,\s*(Seat|Position)\s+[AB]$/i, '');
 const rows: Row[] = terms.map((t) => {
   const f = termFacets(t);
@@ -17,14 +26,14 @@ const rows: Row[] = terms.map((t) => {
   const s = t.source_ids.map((i) => u?.sources[i]).find(Boolean);
   const v = rating && t.person_id ? db().people.get(t.person_id)?.vulnerability ?? null : null;
   return {
-    facets: { region: f.region, county: f.county, district: f.district, role: roleGroup(t.role_title), office: f.office, level: f.level, status: statusLabel[t.status] ?? t.status, rating: v?.label ?? (rating ? 'Not rated' : '') },
+    facets: { group: groupOf(t), region: f.region, county: f.county, district: f.district, role: roleGroup(t.role_title), office: f.office, level: f.level, status: statusLabel[t.status] ?? t.status, rating: v?.label ?? (rating ? 'Not rated' : '') },
     text: [t.person_name, t.role_title, t.seat, t.unit_name, f.region].filter(Boolean).join(' '),
     cells: [
       t.person_id && exists(t.person_id) ? { text: t.person_name ?? '', href: pathFor(t.person_id), sort: (t.person_name ?? '').split(' ').slice(-1)[0] + ' ' + t.person_name }
         : { text: t.status === 'vacant' ? 'Vacant' : 'Not recorded', muted: true, sort: '~' },
       { text: t.role_title + (t.seat ? ` · ${t.seat}` : '') },
       ...(showUnit ? [exists(t.unit_id) ? { text: t.unit_name, href: pathFor(t.unit_id, t.unit_type) } : { text: t.unit_name }] : []),
-      { text: f.region || '—', sort: f.region ? f.region.replace('Region ', '').padStart(5, ' ') : '~' },
+      { text: f.region || '—', sort: f.region ? naturalKey(f.region) : '~' },
       { text: statusLabel[t.status] ?? t.status },
       ...(rating ? [v ? { text: '', html: `<span class="chip-muted">${esc(v.label)}</span>${v.margin_pct != null && v.label !== 'Uncontested' ? ` <span class="small">${esc(v.margin_pct.toFixed(1))}&nbsp;pts</span>` : ''}`, sort: `${BAND.indexOf(v.label)}${String(Math.round((v.margin_pct ?? 0) * 100)).padStart(6, '0')}` } : { text: 'Not rated', muted: true, sort: '9' }] : []),
       { text: '', sort: t.as_of ?? '', html: s ? `<span class="fact-src">${srcLabel(s)}<br>as of ${esc(fmtDate(t.as_of))}</span>` : '<span class="vacant">source missing</span>' },
@@ -32,5 +41,5 @@ const rows: Row[] = terms.map((t) => {
   };
 });
 ---
-<ListTable id={id} caption={caption} rows={rows} facets={facets.map((k) => ({ key: k, label: LABEL[k] }))}
+<ListTable id={id} caption={caption} rows={rows} presets={presets} rest={rest} pager={pager} facets={facets.map((k) => ({ key: k, label: LABEL[k] }))}
   columns={[{ label: 'Name' }, { label: 'Role' }, ...(showUnit ? [{ label: 'Unit' }] : []), { label: 'Region' }, { label: 'Status' }, ...(rating ? [{ label: 'Computed rating' }] : []), { label: 'Source · as of' }]} />

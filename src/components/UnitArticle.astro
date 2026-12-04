@@ -3,7 +3,8 @@
 import Breadcrumbs from './Breadcrumbs.astro';
 import Masthead, { type MastFact } from './Masthead.astro';
 import LocatorMap from './LocatorMap.astro';
-import { mapForUnit } from '../lib/geo';
+import { mapForUnit, silhouetteForUnit } from '../lib/geo';
+import { naturalCompare } from '../lib/natural';
 import ChapterBar from './ChapterBar.astro';
 import ListTable, { type Row } from './ListTable.astro';
 import DisputeCard from './DisputeCard.astro';
@@ -14,7 +15,7 @@ import { db, pathFor, unit as getUnit, exists, units as allUnits, unitSection } 
 import { Notes } from '../lib/notes';
 import { url } from '../lib/url';
 import { fmtDate, statusLabel, unitTypeLabel, md, flagLabel } from '../lib/format';
-import { srcCell, esc, refs } from '../lib/html';
+import { srcCell, esc, refs, link } from '../lib/html';
 import type { UnitPage, Term, DisputePage } from '../lib/types';
 interface Props { u: UnitPage }
 const { u } = Astro.props;
@@ -37,6 +38,29 @@ const countyRows = (u.counties ?? []).map((c) => {
 });
 const shownLinks = u.links.filter((l) => (l.source_ids ?? []).length > 0);
 const linkNums = shownLinks.map((l) => notes.add(l.source_ids.slice(0, 1)));
+// contract 0.3 overlaps (Census TIGER; computed by the back end, never derived here)
+const ldOv = u.unit_type === 'county' ? (u.ld_overlaps ?? []) : [];
+const coOv = u.unit_type === 'legislative_district' ? (u.county_overlaps ?? []) : [];
+const ovNums = new Map<object, number[]>();
+for (const o of [...ldOv, ...coOv]) ovNums.set(o, notes.add(o.source_ids));
+const legNums = new Map<string, number[]>();
+for (const o of ldOv) for (const l of o.legislators ?? []) legNums.set(l.term_id, notes.add(l.source_ids.slice(0, 1)));
+const isLd = u.unit_type === 'legislative_district';
+// contract 0.3.2: elected_note (summary, sourced) + one elected_seat_notes[] row per seat with no legislator on record
+const ldNoteNums = isLd ? notes.add(u.elected_note_source_ids ?? []) : [];
+const seatNotes = isLd ? (u.elected_seat_notes ?? []) : [];
+const seatNums = seatNotes.map((x) => notes.add(x.source_ids));
+const seatRows: Row[] = seatNotes.map((x, i) => ({
+  facets: { status: 'Not on record here', role: x.seat },
+  cells: [
+    { text: x.seat },
+    x.holder_name ? { text: `${x.holder_name}${x.holder_party ? ` (${x.holder_party})` : ''}`, muted: true } : { text: '—', muted: true, sort: '~' },
+    { text: x.note, muted: true },
+    { text: '—', muted: true, sort: '' },
+    { text: '', html: seatNums[i].length ? refs(seatNums[i]) : '<span class="small muted">No source cited</span>' },
+  ],
+}));
+const pct = (n: number | null | undefined) => n == null ? '—' : `${n.toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
 const fac = u.faction_notes ?? null;
 const facNums = fac ? notes.add(fac.source_ids) : [];
 disputePages.forEach((d) => { (d.sides ?? []).forEach((x) => notes.add(x.source_ids)); d.accounts.forEach((a) => notes.add(a.source_ids)); });
@@ -50,7 +74,7 @@ const termRow = (t: Term, opts: { seat?: boolean } = {}): Row => ({
       ? { text: t.person_name ?? '', href: pathFor(t.person_id), sort: t.person_name ?? '' }
       : { text: t.status === 'vacant' ? 'Vacant' : 'Not recorded', muted: true, sort: '~' },
     { text: statusLabel[t.status] ?? t.status, html: `${esc(statusLabel[t.status] ?? t.status)}${t.flags.filter((f) => f !== 'start_date_unknown').map((f) => ` <span class="badge badge--flag">${esc(flagLabel[f] ?? f)}</span>`).join('')}` },
-    { text: t.start_date ? fmtDate(t.start_date) : 'unknown', sort: t.start_date ?? '', muted: !t.start_date },
+    t.start_date ? { text: fmtDate(t.start_date), sort: t.start_date } : { text: '', html: '<span class="nodate" title="Start date not in the sources on record">—<span class="sr-only">not dated</span></span>', sort: '', muted: true },
     { text: '', html: srcCell(t.source_ids, notes.sources, t.as_of, nums.get(t.id)) },
   ],
 });
@@ -77,7 +101,9 @@ const mono = u.unit_type === 'region' ? (u.name.replace('Region ', '')) : u.unit
 const chapters = [
   officers.length && { id: 'officers', label: u.unit_type === 'elected_body' ? 'Officeholders' : 'Officers' },
   countyRows.length && { id: 'counties', label: 'Counties' },
-  elected.length && { id: 'legislators', label: u.unit_type === 'elected_body' ? 'Officeholders' : 'Legislators' },
+  ldOv.length && { id: 'districts', label: 'Legislative districts' },
+  coOv.length && { id: 'overlap-counties', label: 'Counties' },
+  (elected.length || seatRows.length || isLd) && { id: 'legislators', label: u.unit_type === 'elected_body' ? 'Officeholders' : 'Legislators' },
   pcs.length && { id: 'precincts', label: 'Precinct committee' },
   u.children.length && !countyRows.length && { id: 'children', label: 'Units' },
   ((u.related ?? []).length || u.area_note) && { id: 'related', label: 'Auxiliary chapters' },
@@ -94,21 +120,40 @@ const sibs = allUnits(u.unit_type).filter((x) => x.id !== u.id && (u.region ? x.
 const seeAlso = [
   ...(u.parent && exists(u.parent.id) ? [{ href: pathFor(u.parent.id, u.parent.type), label: u.parent.name, kind: 'Parent' }] : []),
   ...sibs.slice(0, 12).map((x) => ({ href: pathFor(x.id, x.unit_type), label: x.name, kind: unitTypeLabel[x.unit_type] })),
-  { href: `${unitSection(u.unit_type)}/`, label: `All ${(unitTypeLabel[u.unit_type] ?? 'units').toLowerCase()}s`, kind: 'Index' },
+  { href: unitSection(u.unit_type) === "offices" ? "elected/" : `${unitSection(u.unit_type)}/`, label: `All ${(unitTypeLabel[u.unit_type] ?? 'units').toLowerCase()}s`, kind: 'Index' },
 ];
 const sectionLabel: Record<string, string> = { precincts: 'Counties', counties: 'Counties', regions: 'Regions', districts: 'Legislative districts', organizations: 'Party & auxiliaries', offices: 'Elected officials' };
 const sec = unitSection(u.unit_type);
 const crumbs = [{ label: 'Portal', href: '' }, { label: sectionLabel[sec], href: sec === 'offices' ? 'elected/' : sec === 'precincts' ? 'counties/' : `${sec}/` },
   ...u.breadcrumb.filter((b) => exists(b.id) && getUnit(b.id)?.unit_type !== 'state_party' && b.id !== u.id).map((b) => ({ label: b.name, href: pathFor(b.id, b.type) })), { label: u.name }];
+// Units grouped into an org picture (regions, districts, auxiliaries, clubs, other), naturally ordered.
+const GROUPS: [string, (t: string, n: string) => boolean][] = [
+  ['Executive committee & staff', (t) => t === 'executive_committee'],
+  ['Regions', (t) => t === 'region'],
+  ['Legislative districts', (t) => t === 'legislative_district'],
+  ['Counties', (t) => t === 'county'],
+  ['Elected bodies', (t) => t === 'elected_body' || t === 'government'],
+  ['Donor clubs', (t, n) => t === 'auxiliary' && /club|circle|roundup|500/i.test(n)],
+  ['Auxiliaries & chapters', (t) => t === 'auxiliary' || t === 'auxiliary_chapter'],
+  ['Precincts', (t) => t === 'precinct'],
+];
+const kids = u.children.map((c) => getUnit(c.id)).filter((c): c is NonNullable<typeof c> => Boolean(c && c.name.trim()));
+const seen = new Set<string>();
+const childGroups = [...GROUPS, ['Other', () => true] as [string, (t: string, n: string) => boolean]].map(([label, test]) => {
+  const items = kids.filter((c) => !seen.has(c.id) && test(c.unit_type, c.name)).sort((a, b) => naturalCompare(a.name, b.name));
+  items.forEach((c) => seen.add(c.id));
+  return { label, items };
+}).filter((g) => g.items.length);
 const mapSel = mapForUnit(u);
+const sil = silhouetteForUnit(u);
 const dek = u.unit_type === 'county' ? `Republican central committee for ${u.name}${u.region ? `, in ${u.region.name}` : ''}.`
   : u.unit_type === 'region' ? `${u.counties?.length ?? 0} counties under the state party rules (Art. III, Sec. 1).`
-  : u.unit_type === 'legislative_district' ? `District committee and Republican legislators on record for LD ${u.number}.`
+  : u.unit_type === 'legislative_district' ? (elected.length ? `District committee and legislators on record for LD ${u.number}.` : `District committee on record for LD ${u.number}.`)
   : u.unit_type === 'precinct' ? `Precinct committee seat${u.parent ? ` in ${u.parent.name}` : ''}.`
   : null;
 ---
 <Breadcrumbs items={crumbs} />
-<Masthead kicker={typeKicker[u.unit_type] ?? 'Unit'} title={u.name} dek={dek} monogram={mono} facts={facts}
+<Masthead kicker={typeKicker[u.unit_type] ?? 'Unit'} title={u.name} dek={dek} monogram={sil ? null : mono} silhouette={sil} facts={facts}
   badges={u.flags.map((f) => flagLabel[f] ?? f)}>{mapSel && <LocatorMap slot="map" sel={mapSel} />}</Masthead>
 <ChapterBar items={chapters} />
 <article class="prose">
@@ -118,6 +163,7 @@ const dek = u.unit_type === 'county' ? `Republican central committee for ${u.nam
       <ListTable id="officers-table" caption={`Officers of ${u.name}`} search={officers.length > 12}
         facets={officers.length > 12 ? [{ key: 'role', label: 'Role' }, { key: 'status', label: 'Status' }] : []}
         columns={cols} rows={officers.map((t) => termRow(t))} />
+      {officers.some((t) => !t.start_date) && <p class="section-note">A dash in Start means the sources on record give no start date; none is guessed.</p>}
       {officers.some((t) => t.note) && (
         <details><summary>Research notes for these seats</summary>
           <ul class="small">{officers.filter((t) => t.note).map((t) => <li><strong>{t.role_title}{t.person_name && `, ${t.person_name}`}:</strong> {t.note}<Fragment set:html={refs(nums.get(t.id) ?? [])} /></li>)}</ul>
@@ -139,11 +185,46 @@ const dek = u.unit_type === 'county' ? `Republican central committee for ${u.nam
         ] }))} />
     </section>
   )}
-  {elected.length > 0 && (
+  {ldOv.length > 0 && (
+    <section id="districts">
+      <h2>Legislative districts</h2>
+      <p class="section-note">{u.name} overlaps {ldOv.length} legislative district{ldOv.length === 1 ? '' : 's'} (Census TIGER/Line 2023; shares computed from boundaries and 2020 block population by the data build). Legislators on record are listed for each district.</p>
+      <ListTable id="ld-overlap-table" caption={`Legislative districts overlapping ${u.name}`} search={false}
+        columns={[{ label: 'District' }, { label: 'Share of county area' }, { label: 'Share of county population' }, { label: 'Share of district population' }, { label: 'Legislators on record' }, { label: 'Source', nosort: true }]}
+        rows={ldOv.map((o) => ({ cells: [
+          { text: o.ld!.name, href: exists(o.ld!.id) ? pathFor(o.ld!.id, 'legislative_district') : undefined, sort: String(o.ld!.name.replace(/\D+/g, '')).padStart(3, '0') },
+          { text: pct(o.area_pct_of_county), sort: String(o.area_pct_of_county ?? -1), num: true },
+          { text: pct(o.pop_pct_of_county), sort: String(o.pop_pct_of_county ?? -1), num: true },
+          { text: pct(o.pop_pct_of_ld), sort: String(o.pop_pct_of_ld ?? -1), num: true },
+          { text: '', html: (o.legislators ?? []).length ? (o.legislators ?? []).map((l) => `${l.person_id && exists(l.person_id) ? link(pathFor(l.person_id), l.person_name ?? '') : esc(l.person_name ?? 'Not recorded')} <span class="small">${esc(l.role_title)}${l.status !== 'current' ? ` (${esc(l.status)})` : ''}</span>${refs(legNums.get(l.term_id) ?? [])}`).join('<br>') : '<span class="muted">None on record</span>' },
+          { text: '', html: srcCell(o.source_ids, notes.sources, o.as_of, ovNums.get(o)) },
+        ] }))} />
+    </section>
+  )}
+  {coOv.length > 0 && (
+    <section id="overlap-counties">
+      <h2>Counties</h2>
+      <p class="section-note">{u.name} covers parts of {coOv.length} count{coOv.length === 1 ? 'y' : 'ies'} (Census TIGER/Line 2023; computed by the data build).</p>
+      <ListTable id="county-overlap-table" caption={`Counties overlapping ${u.name}`} search={false}
+        columns={[{ label: 'County' }, { label: 'Share of district population' }, { label: 'Share of district area' }, { label: 'Share of county population' }, { label: 'Source', nosort: true }]}
+        rows={coOv.map((o) => ({ cells: [
+          { text: o.county!.name, href: exists(o.county!.id) ? pathFor(o.county!.id, 'county') : undefined },
+          { text: pct(o.pop_pct_of_ld), sort: String(o.pop_pct_of_ld ?? -1), num: true },
+          { text: pct(o.area_pct_of_ld), sort: String(o.area_pct_of_ld ?? -1), num: true },
+          { text: pct(o.pop_pct_of_county), sort: String(o.pop_pct_of_county ?? -1), num: true },
+          { text: '', html: srcCell(o.source_ids, notes.sources, o.as_of, ovNums.get(o)) },
+        ] }))} />
+    </section>
+  )}
+  {(elected.length > 0 || isLd) && (
     <section id="legislators">
-      <h2>{u.unit_type === 'elected_body' ? 'Officeholders' : 'Legislators (Republican, as recorded)'}</h2>
-      <ListTable id="legislators-table" caption={`Elected officials for ${u.name}`} search={false}
-        columns={cols} rows={elected.map((t) => termRow(t))} />
+      <h2>{u.unit_type === 'elected_body' ? 'Officeholders' : 'Legislators on record'}</h2>
+      {isLd && u.elected_note && <p class="section-note">{u.elected_note}{ldNoteNums.length > 0 && <Fragment set:html={refs(ldNoteNums)} />}</p>}
+      {(elected.length + seatRows.length) > 0
+        ? <ListTable id="legislators-table" caption={`Elected officials for ${u.name}`} search={false}
+            columns={cols} rows={[...elected.map((t) => termRow(t)), ...seatRows]} />
+        : <p class="note-neutral">No legislator is on record for this district.</p>}
+      {isLd && seatRows.length > 0 && <p class="section-note">Rows in grey are seats with no legislator in this directory. Holder names and parties are copied from the cited source; there is no profile page for them.</p>}
     </section>
   )}
   {pcs.length > 0 && (
@@ -158,9 +239,14 @@ const dek = u.unit_type === 'county' ? `Republican central committee for ${u.nam
   {u.children.length > 0 && !countyRows.length && (
     <section id="children">
       <h2>Units</h2>
-      <ul class="cols" style="list-style:none;padding:0">
-        {u.children.filter((c) => exists(c.id) && c.name.trim()).map((c) => <li><a href={url(pathFor(c.id, c.type))}>{c.name}</a></li>)}
-      </ul>
+      {childGroups.map((g) => (
+        <>
+          {childGroups.length > 1 && <h3 class="kicker" style="margin:1rem 0 .4rem">{g.label}</h3>}
+          <ul class="cols" style="list-style:none;padding:0">
+            {g.items.map((c) => <li><a href={url(pathFor(c.id, c.unit_type))}>{c.name}</a></li>)}
+          </ul>
+        </>
+      ))}
     </section>
   )}
   {((u.related ?? []).length > 0 || u.area_note) && (

@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import ListTable from '../components/ListTable.astro';
+import HeroMap from '../components/HeroMap.astro';
+import FindOfficials from '../components/FindOfficials.astro';
 import { db, units, people, pathFor, unit, allTerms, disputes, photoPath } from '../lib/data';
 import { url } from '../lib/url';
 import { fmtDate, initials } from '../lib/format';
@@ -34,11 +36,15 @@ const toc = [
 ];
 const chairSrc = chairT ? chairT.source_ids.map((i) => party!.sources[i]).find(Boolean) : undefined;
 ---
-<Base title="Portal" section="home">
-  <section class="hero">
-    <p class="kicker">Volume one</p>
-    <h1>The party, documented.</h1>
-    <p class="lede">An independent encyclopedia of the Idaho Republican Party: people, committees, and the sources behind them. Vacant seats stay vacant.</p>
+<Base title="Portal" section="home" description="Look up Idaho Republican Party officials: county chairs, precinct committee members, legislative districts and legislators, with sources and as-of dates. Independent; not an official site.">
+  <section class="hero hero--map">
+    <div class="hero__text">
+      <p class="kicker">Volume one</p>
+      <h1>The party, documented.</h1>
+      <p class="lede">An independent encyclopedia of the Idaho Republican Party: people, committees, and the sources behind them. Vacant seats stay vacant.</p>
+      <FindOfficials />
+    </div>
+    <HeroMap />
   </section>
   <ul class="stats" aria-label="Snapshot">
     {stats.map((s) => <li class="stat"><b>{s.n}</b><span>{s.l}</span></li>)}
@@ -46,7 +52,7 @@ const chairSrc = chairT ? chairT.source_ids.map((i) => party!.sources[i]).find(B
   <div class="spread">
     {featured && chairT ? (
       <a class="feature" href={url(pathFor(featured.id))}>
-        {photoPath(featured) ? <img src={url(photoPath(featured)!)} alt="" width="440" height="616" loading="eager" /> : <div class="monogram" aria-hidden="true">{initials(featured.name)}</div>}
+        {photoPath(featured) ? <img src={url(photoPath(featured)!)} alt="" width={featured.photo?.width ?? 440} height={featured.photo?.height ?? 616} loading="eager" /> : <div class="monogram" aria-hidden="true">{initials(featured.name)}</div>}
         <div>
           <p class="kicker">Featured article</p>
           <h2>{featured.name}</h2>

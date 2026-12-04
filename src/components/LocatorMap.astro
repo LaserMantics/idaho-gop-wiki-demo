@@ -2,17 +2,18 @@
 // Build-time locator map: inline SVG over a pre-masked terrain WebP. No runtime JS.
 // Small highlights also get a zoomed inset in the empty corner east of the panhandle.
 import { url } from '../lib/url';
-import { geoData as G, mapCaption, type MapSel } from '../lib/geo';
+import { geoData as G, mapCaption, countyPath, districtPath, type MapSel } from '../lib/geo';
 interface Props { sel: MapSel; id?: string }
 const { sel, id = 'locator' } = Astro.props;
 const cap = mapCaption(sel);
 const fillIds = sel.mode === 'region' ? (sel.region?.countyIds ?? []) : sel.counties.map((c) => c.id);
 const regionTint = sel.mode === 'person' && sel.region ? sel.region.countyIds : [];
-const ld = sel.district ? G.districts[sel.district.id] : null;
+const ld = sel.district ? districtPath(sel.district.id) : null;
+const cp = (id: string) => countyPath(id) ?? '';
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 // bbox of the highlighted geometry
-const hl = [...fillIds.map((c) => G.counties[c]), ld ?? ''].join('');
+const hl = [...fillIds.map((c) => cp(c)), ld ?? ''].join('');
 const pts = [...hl.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((m) => [Number(m[1]), Number(m[2])]);
 let inset: { vb: string; box: { x: number; y: number; w: number; h: number } } | null = null;
 if (pts.length) {
@@ -40,9 +41,10 @@ const art = `${id}-art`;
     <defs>
       <g id={art}>
         <image href={url('maps/idaho-terrain.webp')} x="0" y="0" width={G.w} height={G.h} preserveAspectRatio="none" />
-        {regionTint.map((c) => <path class="lm-region" d={G.counties[c]} />)}
-        {fillIds.map((c) => <path class="lm-county" d={G.counties[c]} />)}
+        {regionTint.map((c) => <path class="lm-region" d={cp(c)} />)}
+        {fillIds.map((c) => <path class="lm-county" d={cp(c)} />)}
         <image href={url('maps/idaho-lines.svg')} x="0" y="0" width={G.w} height={G.h} preserveAspectRatio="none" />
+        {ld && <path class="lm-district-halo" d={ld} />}
         {ld && <path class="lm-district" d={ld} />}
       </g>
     </defs>

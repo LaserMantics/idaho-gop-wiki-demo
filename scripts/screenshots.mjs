@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const BASE = process.env.PREVIEW_URL || 'http://127.0.0.1:4329/idaho-gop-wiki-demo/';
 const pages = [
   ['home', ''], ['person', 'people/dorothy-moon/'], ['person-map', 'people/brian-lenney/'], ['county', 'counties/county-ada/'],
-  ['person-merged', 'people/ben-g-fuhriman/'], ['elected', 'elected/?status=Current'], ['district', 'districts/ld-13/'], ['region', 'regions/region-3/'],
+  ['person-merged', 'people/ben-g-fuhriman/'], ['elected', 'elected/?status=Current'], ['district', 'districts/ld-16/'], ['region', 'regions/region-3/'], ['changes', 'changes/'],
   ['people-list', 'people/?region=Region+V'], ['dispute', 'disputes/tirino-executive-director-dismissal-2025/'],
 ];
 const vps = { desktop: { width: 1440, height: 960, deviceScaleFactor: 1 }, mobile: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };

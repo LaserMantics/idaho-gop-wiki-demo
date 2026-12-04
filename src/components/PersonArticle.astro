@@ -12,7 +12,7 @@ import Footnotes from '../components/Footnotes.astro';
 import LocatorMap from '../components/LocatorMap.astro';
 import { mapForPerson } from '../lib/geo';
 import { db, pathFor, unit, termFacets, exists, photoPath } from '../lib/data';
-import { primaryTerm, isElected, roleLine, regionOf, vulnRow, vulnSentence, vulnBands } from '../lib/people';
+import { primaryTerm, isElected, roleLine, regionOf, vulnRows, vulnSentence, vulnBands, affiliationNote } from '../lib/people';
 import { Notes } from '../lib/notes';
 import { fmtDate, statusLabel, flagLabel, md, initials, issueLabel, num } from '../lib/format';
 import { srcCell, esc, refs, link } from '../lib/html';
@@ -31,8 +31,11 @@ const ptNums = pt ? notes.add(pt.source_ids.slice(0, 1)) : [];
 const shownLinks = p.links.filter((l) => (l.source_ids ?? []).length > 0);   // contract: only sourced links are shown
 const linkNums = shownLinks.map((x) => notes.add(x.source_ids));
 const vuln = p.vulnerability ?? null;
-const vRow = vulnRow(p);
-const vulnNums = vRow ? notes.add(vRow.source_ids.slice(0, 1)) : [];
+const aff = affiliationNote(p);
+const affNums = aff ? notes.add(aff.source_ids) : [];
+const vRows = vulnRows(p);
+const vRow = vRows[0] ?? null;
+const vulnNums = vuln ? notes.add(vuln.source_ids ?? []) : [];   // contract 0.3: cited directly
 const termNums = new Map(p.terms.map((t) => [t.id, notes.add(t.source_ids.slice(0, 1))]));
 const bioNums = notes.add(p.bio_source_ids ?? []);
 disputePages.forEach((d) => { (d.sides ?? []).forEach((x) => notes.add(x.source_ids)); d.accounts.forEach((a) => notes.add(a.source_ids)); });
@@ -50,6 +53,7 @@ if (pt) {
 const region = regionOf(p);
 if (region) facts.push({ label: 'Region', value: region });
 if (p.terms.length > 1) facts.push({ label: 'Roles on record', value: String(p.terms.length) });
+if (aff) facts.push({ label: 'Affiliation note', value: aff.text, nums: affNums, asOf: aff.as_of });
 if (vuln) facts.push({ label: 'Computed rating', value: vuln.label, href: '#rating', chip: true, nums: vulnNums });
 const mastLinks = shownLinks.map((l, i) => ({ kind: l.kind, platform: l.platform ?? l.kind, url: l.url,
   text: l.kind === 'phone' ? l.label.replace(/ /g, '\u00a0').replace(/-/g, '\u2011') : (l.handle ?? l.label).replace(/^mailto:/, ''),
@@ -73,7 +77,7 @@ const roleRows: Row[] = p.terms.map((t) => ({
     { text: t.role_title + (t.seat ? ` (${t.seat})` : '') },
     exists(t.unit_id) ? { text: t.unit_name, href: pathFor(t.unit_id, t.unit_type) } : { text: t.unit_name },
     { text: statusLabel[t.status] ?? t.status },
-    { text: t.start_date ? fmtDate(t.start_date) : 'unknown', sort: t.start_date ?? '', muted: !t.start_date },
+    t.start_date ? { text: fmtDate(t.start_date), sort: t.start_date } : { text: '', html: '<span class="nodate" title="Start date not in the sources on record">—<span class="sr-only">not dated</span></span>', sort: '', muted: true },
     { text: '', html: srcCell(t.source_ids, p.sources, t.as_of, termNums.get(t.id)) },
   ],
 }));
@@ -122,11 +126,11 @@ if (pt) {
 const issues = [...new Set(p.positions.map((x) => issueLabel(x.issue)))];
 const mapSel = mapForPerson(p);
 const ph = photoPath(p);
-const photo = p.photo && ph ? { src: ph, alt: `Portrait of ${p.name}`, sourceUrl: p.photo.source_url, asOf: p.photo.as_of } : null;
+const photo = p.photo && ph ? { src: ph, alt: `Portrait of ${p.name}`, sourceUrl: p.photo.source_url, asOf: p.photo.as_of, width: p.photo.width, height: p.photo.height } : null;
 const crumbs = [{ label: 'Portal', href: '' }, { label: elected ? 'Elected officials' : 'People', href: elected ? 'elected/' : 'people/' }, { label: p.name }];
 const desc = p.headline ?? `${p.name}: ${roleLine(pt) ?? 'Idaho Republican Party roster entry'}. Sourced roles, as of ${fmtDate(p.as_of)}.`;
 ---
-<Base title={p.name} description={desc.slice(0, 300)} section={elected ? 'elected' : 'people'}>
+<Base ogType="person" title={p.name} description={desc.slice(0, 300)} section={elected ? 'elected' : 'people'}>
   <Breadcrumbs items={crumbs} />
   <Masthead
     kicker={elected ? 'Elected official' : 'Person'}
@@ -169,6 +173,8 @@ const desc = p.headline ?? `${p.name}: ${roleLine(pt) ?? 'Idaho Republican Party
       <ListTable id="roles-table" caption={`Roles held by ${p.name}`} search={false}
         columns={[{ label: 'Role' }, { label: 'Unit' }, { label: 'Status' }, { label: 'Start' }, { label: 'Source', nosort: true }]}
         rows={roleRows} />
+      {p.terms.some((t) => !t.start_date) && <p class="section-note">A dash in Start means the sources on record give no start date; none is guessed.</p>}
+      {!mapSel && <p class="section-note">No county or district is attached to this record, so no locator map is shown.</p>}
       {p.terms.some((t) => t.note) && (
         <details>
           <summary>Research notes for these roles</summary>
