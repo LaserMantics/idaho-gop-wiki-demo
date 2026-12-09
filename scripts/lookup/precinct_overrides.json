@@ -1,0 +1,297 @@
+{
+ "16027010901092024": {
+  "unit": "unit/precinct-canyon-1",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0109 (first two digits = precinct 1); candidate name and vote count agree with our record."
+ },
+ "16027010902092024": {
+  "unit": "unit/precinct-canyon-2",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0209 (first two digits = precinct 2); candidate name and vote count agree with our record."
+ },
+ "16027010903092024": {
+  "unit": "unit/precinct-canyon-3",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0309 (first two digits = precinct 3); candidate name and vote count agree with our record."
+ },
+ "16027010904092024": {
+  "unit": "unit/precinct-canyon-4",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0409 (first two digits = precinct 4); candidate name and vote count agree with our record."
+ },
+ "16027010905092024": {
+  "unit": "unit/precinct-canyon-5",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0509 (first two digits = precinct 5); candidate name and vote count agree with our record."
+ },
+ "16027010906092024": {
+  "unit": "unit/precinct-canyon-6",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0609 (first two digits = precinct 6); candidate name and vote count agree with our record."
+ },
+ "16027011007102024": {
+  "unit": "unit/precinct-canyon-7",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0710 (first two digits = precinct 7); candidate name and vote count agree with our record."
+ },
+ "16027011008102024": {
+  "unit": "unit/precinct-canyon-8",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0810 (first two digits = precinct 8); candidate name and vote count agree with our record."
+ },
+ "16027011009102024": {
+  "unit": "unit/precinct-canyon-9",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 0910 (first two digits = precinct 9); candidate name and vote count agree with our record."
+ },
+ "16027011010102024": {
+  "unit": "unit/precinct-canyon-10",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1010 (first two digits = precinct 10); candidate name and vote count agree with our record."
+ },
+ "16027011011102024": {
+  "unit": "unit/precinct-canyon-11",
+  "how": "canyon-results-vacant",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1110 (first two digits = precinct 11); no Republican race in the results; our record is vacant with no race on the ballot."
+ },
+ "16027011012102024": {
+  "unit": "unit/precinct-canyon-12",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1210 (first two digits = precinct 12); candidate name and vote count agree with our record."
+ },
+ "16027011013102024": {
+  "unit": "unit/precinct-canyon-13",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1310 (first two digits = precinct 13); candidate name and vote count agree with our record."
+ },
+ "16027011014102024": {
+  "unit": "unit/precinct-canyon-14",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1410 (first two digits = precinct 14); candidate name and vote count agree with our record."
+ },
+ "16027011015102024": {
+  "unit": "unit/precinct-canyon-15",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1510 (first two digits = precinct 15); candidate name and vote count agree with our record."
+ },
+ "16027011016102024": {
+  "unit": "unit/precinct-canyon-16",
+  "how": "canyon-results-vacant",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1610 (first two digits = precinct 16); no Republican race in the results; our record is vacant with no race on the ballot."
+ },
+ "16027011017102024": {
+  "unit": "unit/precinct-canyon-17",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1710 (first two digits = precinct 17); candidate name and vote count agree with our record."
+ },
+ "16027011118112024": {
+  "unit": "unit/precinct-canyon-18",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1811 (first two digits = precinct 18); candidate name and vote count agree with our record."
+ },
+ "16027011119112024": {
+  "unit": "unit/precinct-canyon-19",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 1911 (first two digits = precinct 19); candidate name and vote count agree with our record."
+ },
+ "16027011120112024": {
+  "unit": "unit/precinct-canyon-20",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2011 (first two digits = precinct 20); candidate name and vote count agree with our record."
+ },
+ "16027011121112024": {
+  "unit": "unit/precinct-canyon-21",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2111 (first two digits = precinct 21); candidate name and vote count agree with our record."
+ },
+ "16027011122112024": {
+  "unit": "unit/precinct-canyon-22",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2211 (first two digits = precinct 22); candidate name and vote count agree with our record."
+ },
+ "16027011123112024": {
+  "unit": "unit/precinct-canyon-23",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2311 (first two digits = precinct 23); candidate name and vote count agree with our record."
+ },
+ "16027011124112024": {
+  "unit": "unit/precinct-canyon-24",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2411 (first two digits = precinct 24); candidate name and vote count agree with our record."
+ },
+ "16027011125112024": {
+  "unit": "unit/precinct-canyon-25",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2511 (first two digits = precinct 25); candidate name and vote count agree with our record."
+ },
+ "16027011126112024": {
+  "unit": "unit/precinct-canyon-26",
+  "how": "canyon-results-vacant",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2611 (first two digits = precinct 26); no Republican race in the results; our record is vacant with no race on the ballot."
+ },
+ "16027011227122024": {
+  "unit": "unit/precinct-canyon-27",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2712 (first two digits = precinct 27); candidate name and vote count agree with our record."
+ },
+ "16027011228122024": {
+  "unit": "unit/precinct-canyon-28",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2812 (first two digits = precinct 28); candidate name and vote count agree with our record."
+ },
+ "16027011229122024": {
+  "unit": "unit/precinct-canyon-29",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 2912 (first two digits = precinct 29); candidate name and vote count agree with our record."
+ },
+ "16027011230122024": {
+  "unit": "unit/precinct-canyon-30",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3012 (first two digits = precinct 30); candidate name and vote count agree with our record."
+ },
+ "16027011231122024": {
+  "unit": "unit/precinct-canyon-31",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3112 (first two digits = precinct 31); candidate name and vote count agree with our record."
+ },
+ "16027011232122024": {
+  "unit": "unit/precinct-canyon-32",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3212 (first two digits = precinct 32); candidate name and vote count agree with our record."
+ },
+ "16027011233122024": {
+  "unit": "unit/precinct-canyon-33",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3312 (first two digits = precinct 33); candidate name and vote count agree with our record."
+ },
+ "16027011234122024": {
+  "unit": "unit/precinct-canyon-34",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3412 (first two digits = precinct 34); candidate name and vote count agree with our record."
+ },
+ "16027011235122024": {
+  "unit": "unit/precinct-canyon-35",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3512 (first two digits = precinct 35); candidate name and vote count agree with our record."
+ },
+ "16027011336132024": {
+  "unit": "unit/precinct-canyon-36",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3613 (first two digits = precinct 36); candidate name and vote count agree with our record."
+ },
+ "16027011337132024": {
+  "unit": "unit/precinct-canyon-37",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3713 (first two digits = precinct 37); candidate name and vote count agree with our record."
+ },
+ "16027011338132024": {
+  "unit": "unit/precinct-canyon-38",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3813 (first two digits = precinct 38); candidate name and vote count agree with our record."
+ },
+ "16027011339132024": {
+  "unit": "unit/precinct-canyon-39",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 3913 (first two digits = precinct 39); candidate name and vote count agree with our record."
+ },
+ "16027011340132024": {
+  "unit": "unit/precinct-canyon-40",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4013 (first two digits = precinct 40); candidate name and vote count agree with our record."
+ },
+ "16027011341132024": {
+  "unit": "unit/precinct-canyon-41",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4113 (first two digits = precinct 41); candidate name and vote count agree with our record."
+ },
+ "16027011342132024": {
+  "unit": "unit/precinct-canyon-42",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4213 (first two digits = precinct 42); candidate name and vote count agree with our record."
+ },
+ "16027011343132024": {
+  "unit": "unit/precinct-canyon-43",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4313 (first two digits = precinct 43); candidate name and vote count agree with our record."
+ },
+ "16027011344132024": {
+  "unit": "unit/precinct-canyon-44",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4413 (first two digits = precinct 44); candidate name and vote count agree with our record."
+ },
+ "16027011345132024": {
+  "unit": "unit/precinct-canyon-45",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4513 (first two digits = precinct 45); candidate name and vote count agree with our record."
+ },
+ "16027011346132024": {
+  "unit": "unit/precinct-canyon-46",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4613 (first two digits = precinct 46); candidate name and vote count agree with our record."
+ },
+ "16027012349232024": {
+  "unit": "unit/precinct-canyon-49",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4923 (first two digits = precinct 49); candidate name and vote count agree with our record."
+ },
+ "16027012350232024": {
+  "unit": "unit/precinct-canyon-50",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 5023 (first two digits = precinct 50); candidate name and vote count agree with our record."
+ },
+ "16027012351232024": {
+  "unit": "unit/precinct-canyon-51",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 5123 (first two digits = precinct 51); candidate name and vote count agree with our record."
+ },
+ "16027012347232024": {
+  "unit": "unit/precinct-canyon-47",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4723 with only a write-in total; vote count matches our record for precinct 47."
+ },
+ "16027012348232024": {
+  "unit": "unit/precinct-canyon-48",
+  "how": "canyon-results",
+  "evidence": "Canyon County official May 19, 2026 results list SOS code 4823 with only a write-in total; vote count matches our record for precinct 48."
+ },
+ "16035010200092024": {
+  "unit": "unit/precinct-clearwater-weippe-9",
+  "how": "manual-name",
+  "evidence": "Same number (9); spelling only (Wieppe/Weippe)."
+ },
+ "16037020800012024": {
+  "unit": "unit/precinct-custer-003-round-valley-i",
+  "how": "manual-name",
+  "evidence": "Round Valley 1 = Round Valley I (Roman numeral)."
+ },
+ "16037020800022024": {
+  "unit": "unit/precinct-custer-004-round-valley-ii",
+  "how": "manual-name",
+  "evidence": "Round Valley 2 = Round Valley II (Roman numeral)."
+ },
+ "16023023000042024": {
+  "unit": "unit/precinct-butte-howe",
+  "how": "manual-name",
+  "evidence": "Name Howe; SOS adds the county precinct number 4 (Arco 1, Arco 2, Moore 3, Howe 4); only unmatched pair in Butte."
+ },
+ "16011012600212026": {
+  "unit": "unit/precinct-bingham-shelley-21",
+  "how": "manual-name",
+  "evidence": "Name Shelley and same precinct number (21); SOS adds \"West\"; only unmatched pair in Bingham."
+ },
+ "16017010100182024": {
+  "unit": "unit/precinct-bonner-west-priest-river-valley",
+  "how": "manual-name",
+  "evidence": "Name differs by a trailing word (Valley); only unmatched pair in Bonner."
+ },
+ "16045011400082024": {
+  "unit": "unit/precinct-gem-01-central",
+  "how": "manual-name",
+  "evidence": "Name Central; SOS adds Emmett; only unmatched pair in Gem."
+ },
+ "16079010200012024": {
+  "unit": "unit/precinct-shoshone-murray",
+  "how": "manual-name",
+  "evidence": "SOS precinct combines Prichard and Murray; only unmatched pair in Shoshone."
+ }
+}

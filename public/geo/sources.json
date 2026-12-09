@@ -1,0 +1,319 @@
+{
+ "generated": "2026-12-09",
+ "note": "Simplified copies for point-in-polygon in the browser. Douglas-Peucker tolerance: legislative districts 0.00015 deg (~12-17 m), counties 0.0002 deg (~16-22 m), congressional districts 0.0003 deg (~25-33 m), precincts 0.00005 deg (~4-6 m). The page warns when an address is within 60 m of a line. Coordinates rounded to 5 decimals (~1 m).",
+ "layers": [
+  {
+   "layer": "Legislative districts (2022 plan, used for the 2026 session)",
+   "file": "ld.json",
+   "publisher": "U.S. Census Bureau",
+   "title": "TIGER/Line Shapefiles 2026: State Legislative Districts, Upper Chamber, Idaho (tl_2026_16_sldu)",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2026/SLDU/tl_2026_16_sldu.zip",
+   "retrieved": "2026-12-09",
+   "license": "Public domain (U.S. Government work)"
+  },
+  {
+   "layer": "Counties",
+   "file": "county.json",
+   "publisher": "U.S. Census Bureau",
+   "title": "TIGER/Line Shapefiles 2026: Counties (tl_2026_us_county), filtered to Idaho",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2026/COUNTY/tl_2026_us_county.zip",
+   "retrieved": "2026-12-09",
+   "license": "Public domain (U.S. Government work)"
+  },
+  {
+   "layer": "Congressional districts",
+   "file": "cd.json",
+   "publisher": "U.S. Census Bureau",
+   "title": "TIGER/Line Shapefiles 2026: Congressional Districts, 120th Congress, Idaho (tl_2026_16_cd120)",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2026/CD/tl_2026_16_cd120.zip",
+   "retrieved": "2026-12-09",
+   "license": "Public domain (U.S. Government work)"
+  },
+  {
+   "layer": "Voting precincts (all 44 counties)",
+   "file": "precincts/<county>.json",
+   "publisher": "Idaho Secretary of State and Idaho ITS (The Idaho Map)",
+   "title": "Idaho Voting Precincts Boundaries",
+   "url": "https://the-idaho-map-open-data-idaho.hub.arcgis.com/datasets/0b4fbe4f3104487da8bc5087f9321705_0",
+   "service": "https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Idaho_Voting_Precincts_Precinct_Boundaries_-_Master_Data_-_DO_NOT_SHARE_view/FeatureServer/0",
+   "updated": "2026-09-02",
+   "retrieved": "2026-12-09",
+   "license": "Public, published by the State of Idaho with use constraints: provided as a public service; no warranty of accuracy or completeness; verify with primary sources for official use."
+  },
+  {
+   "layer": "Canyon County precinct crosswalk (state codes to precinct 1-51)",
+   "file": "precincts/canyon.json",
+   "publisher": "Canyon County Elections",
+   "title": "Primary Election May 19, 2026, Summary Results with Voting Methods",
+   "url": "https://elections.canyoncounty.id.gov/wp-content/uploads/2026/05/Summary-Results-with-Voting-Methods.pdf",
+   "retrieved": "2026-12-09",
+   "license": "Public record (county election results)"
+  }
+ ],
+ "precinct_coverage": {
+  "ada": {
+   "county": "Ada",
+   "file": "precincts/ada.json",
+   "polygons": 197,
+   "matched": 197
+  },
+  "adams": {
+   "county": "Adams",
+   "file": "precincts/adams.json",
+   "polygons": 5,
+   "matched": 5
+  },
+  "bannock": {
+   "county": "Bannock",
+   "file": "precincts/bannock.json",
+   "polygons": 57,
+   "matched": 57
+  },
+  "bear-lake": {
+   "county": "Bear Lake",
+   "file": "precincts/bear-lake.json",
+   "polygons": 15,
+   "matched": 15
+  },
+  "benewah": {
+   "county": "Benewah",
+   "file": "precincts/benewah.json",
+   "polygons": 11,
+   "matched": 11
+  },
+  "bingham": {
+   "county": "Bingham",
+   "file": "precincts/bingham.json",
+   "polygons": 28,
+   "matched": 28
+  },
+  "blaine": {
+   "county": "Blaine",
+   "file": "precincts/blaine.json",
+   "polygons": 16,
+   "matched": 16
+  },
+  "boise": {
+   "county": "Boise",
+   "file": "precincts/boise.json",
+   "polygons": 6,
+   "matched": 6
+  },
+  "bonner": {
+   "county": "Bonner",
+   "file": "precincts/bonner.json",
+   "polygons": 30,
+   "matched": 30
+  },
+  "bonneville": {
+   "county": "Bonneville",
+   "file": "precincts/bonneville.json",
+   "polygons": 51,
+   "matched": 51
+  },
+  "boundary": {
+   "county": "Boundary",
+   "file": "precincts/boundary.json",
+   "polygons": 6,
+   "matched": 6
+  },
+  "butte": {
+   "county": "Butte",
+   "file": "precincts/butte.json",
+   "polygons": 4,
+   "matched": 4
+  },
+  "camas": {
+   "county": "Camas",
+   "file": "precincts/camas.json",
+   "polygons": 2,
+   "matched": 2
+  },
+  "canyon": {
+   "county": "Canyon",
+   "file": "precincts/canyon.json",
+   "polygons": 51,
+   "matched": 51
+  },
+  "caribou": {
+   "county": "Caribou",
+   "file": "precincts/caribou.json",
+   "polygons": 9,
+   "matched": 9
+  },
+  "cassia": {
+   "county": "Cassia",
+   "file": "precincts/cassia.json",
+   "polygons": 24,
+   "matched": 24
+  },
+  "clark": {
+   "county": "Clark",
+   "file": "precincts/clark.json",
+   "polygons": 3,
+   "matched": 3
+  },
+  "clearwater": {
+   "county": "Clearwater",
+   "file": "precincts/clearwater.json",
+   "polygons": 14,
+   "matched": 14
+  },
+  "custer": {
+   "county": "Custer",
+   "file": "precincts/custer.json",
+   "polygons": 9,
+   "matched": 9
+  },
+  "elmore": {
+   "county": "Elmore",
+   "file": "precincts/elmore.json",
+   "polygons": 17,
+   "matched": 17
+  },
+  "franklin": {
+   "county": "Franklin",
+   "file": "precincts/franklin.json",
+   "polygons": 18,
+   "matched": 17
+  },
+  "fremont": {
+   "county": "Fremont",
+   "file": "precincts/fremont.json",
+   "polygons": 13,
+   "matched": 13
+  },
+  "gem": {
+   "county": "Gem",
+   "file": "precincts/gem.json",
+   "polygons": 13,
+   "matched": 13
+  },
+  "gooding": {
+   "county": "Gooding",
+   "file": "precincts/gooding.json",
+   "polygons": 6,
+   "matched": 6
+  },
+  "idaho": {
+   "county": "Idaho",
+   "file": "precincts/idaho.json",
+   "polygons": 27,
+   "matched": 27
+  },
+  "jefferson": {
+   "county": "Jefferson",
+   "file": "precincts/jefferson.json",
+   "polygons": 21,
+   "matched": 21
+  },
+  "jerome": {
+   "county": "Jerome",
+   "file": "precincts/jerome.json",
+   "polygons": 12,
+   "matched": 12
+  },
+  "kootenai": {
+   "county": "Kootenai",
+   "file": "precincts/kootenai.json",
+   "polygons": 74,
+   "matched": 74
+  },
+  "latah": {
+   "county": "Latah",
+   "file": "precincts/latah.json",
+   "polygons": 34,
+   "matched": 34
+  },
+  "lemhi": {
+   "county": "Lemhi",
+   "file": "precincts/lemhi.json",
+   "polygons": 9,
+   "matched": 9
+  },
+  "lewis": {
+   "county": "Lewis",
+   "file": "precincts/lewis.json",
+   "polygons": 8,
+   "matched": 8
+  },
+  "lincoln": {
+   "county": "Lincoln",
+   "file": "precincts/lincoln.json",
+   "polygons": 5,
+   "matched": 5
+  },
+  "madison": {
+   "county": "Madison",
+   "file": "precincts/madison.json",
+   "polygons": 21,
+   "matched": 21
+  },
+  "minidoka": {
+   "county": "Minidoka",
+   "file": "precincts/minidoka.json",
+   "polygons": 11,
+   "matched": 11
+  },
+  "nez-perce": {
+   "county": "Nez Perce",
+   "file": "precincts/nez-perce.json",
+   "polygons": 32,
+   "matched": 32
+  },
+  "oneida": {
+   "county": "Oneida",
+   "file": "precincts/oneida.json",
+   "polygons": 6,
+   "matched": 6
+  },
+  "owyhee": {
+   "county": "Owyhee",
+   "file": "precincts/owyhee.json",
+   "polygons": 12,
+   "matched": 12
+  },
+  "payette": {
+   "county": "Payette",
+   "file": "precincts/payette.json",
+   "polygons": 10,
+   "matched": 10
+  },
+  "power": {
+   "county": "Power",
+   "file": "precincts/power.json",
+   "polygons": 6,
+   "matched": 6
+  },
+  "shoshone": {
+   "county": "Shoshone",
+   "file": "precincts/shoshone.json",
+   "polygons": 13,
+   "matched": 13
+  },
+  "teton": {
+   "county": "Teton",
+   "file": "precincts/teton.json",
+   "polygons": 7,
+   "matched": 7
+  },
+  "twin-falls": {
+   "county": "Twin Falls",
+   "file": "precincts/twin-falls.json",
+   "polygons": 44,
+   "matched": 44
+  },
+  "valley": {
+   "county": "Valley",
+   "file": "precincts/valley.json",
+   "polygons": 8,
+   "matched": 8
+  },
+  "washington": {
+   "county": "Washington",
+   "file": "precincts/washington.json",
+   "polygons": 11,
+   "matched": 11
+  }
+ }
+}

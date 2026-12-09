@@ -6,6 +6,15 @@ const counties = units('county').sort((a, b) => a.name.localeCompare(b.name));
 ---
 <section class="find" aria-labelledby="find-h" data-find={url('find-officials.json')} data-base={url('')}>
   <h2 id="find-h" class="kicker">Find my officials</h2>
+  <form class="find__addr" action={url('lookup/')} method="get" data-find-addr>
+    <label for="find-addr">Your address</label>
+    <div class="find__addr-row">
+      <input id="find-addr" type="text" placeholder="Street address, city, ID" autocomplete="off" spellcheck="false" maxlength="200" />
+      <button type="submit" class="btn">Find my districts</button>
+    </div>
+    <p class="small find__note">Shows your precinct, county, legislative district and region on a map. Your address is never sent to or stored by The Record. <a href={url('lookup/')}>How it works</a></p>
+  </form>
+  <p class="find__or small">Or pick from the lists:</p>
   <form class="find__form" action={url('counties/')} method="get">
     <label>County
       <select name="county" data-find-county>
@@ -21,5 +30,5 @@ const counties = units('county').sort((a, b) => a.name.localeCompare(b.name));
     <noscript><button type="submit" class="btn">Browse counties</button></noscript>
   </form>
   <div class="find__out" data-find-out aria-live="polite"></div>
-  <p class="small find__note">Pick your county, then your precinct. Address lookup is not available yet.</p>
+  <p class="small find__note">Pick your county, then your precinct. For your legislative district, use the address lookup above.</p>
 </section>

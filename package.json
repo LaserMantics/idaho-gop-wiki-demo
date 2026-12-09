@@ -4,7 +4,7 @@
   "type": "module",
   "version": "0.1.0",
   "scripts": {
-    "photos": "node scripts/prepare-photos.mjs && node scripts/build-maps.mjs",
+    "photos": "node scripts/prepare-photos.mjs && node scripts/build-maps.mjs && node scripts/build-lookup-terrain.mjs",
     "dev": "npm run photos && astro dev",
     "dev:sample": "WIKI_DATA=sample npm run photos && WIKI_DATA=sample astro dev",
     "build": "npm run photos && astro build",

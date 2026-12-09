@@ -49,3 +49,13 @@ if (root) {
     if (c) render(c, pSel.value === '' ? undefined : c.p[Number(pSel.value)]);
   });
 }
+
+// Address box on the home page: hand off to /lookup/ with the address in the #fragment (never sent to a server).
+// Without JS the form just opens /lookup/ (the input has no name, so nothing is put in the query string).
+const addr = document.querySelector<HTMLFormElement>('[data-find-addr]');
+addr?.addEventListener('submit', (e) => {
+  const v = addr.querySelector<HTMLInputElement>('input')!.value.trim();
+  if (!v) return;
+  e.preventDefault();
+  location.href = `${addr.action.split('?')[0]}#q=${encodeURIComponent(v)}`;
+});

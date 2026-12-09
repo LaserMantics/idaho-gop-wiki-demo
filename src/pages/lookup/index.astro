@@ -1,0 +1,143 @@
+---
+// Find your districts: address -> precinct, county, LD, region, state (design D: sticky terrain map left, numbered ladder right;
+// on phones the map is a compact band under the search). Geocoding happens in the browser (Census JSONP, Nominatim fallback);
+// boundaries are static GeoJSON in public/geo/, lazy-loaded; joins come from lookup/data/*.json. Nothing is sent to The Record.
+import fs from 'node:fs';
+import path from 'node:path';
+import Base from '../../layouts/Base.astro';
+import '../../styles/lookup.css';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { url } from '../../lib/url';
+import { db, units } from '../../lib/data';
+import { fmtDate } from '../../lib/format';
+const m = db().manifest;
+const geoSrc = JSON.parse(fs.readFileSync(path.resolve('public/geo/sources.json'), 'utf8'));
+const coverage = Object.keys(geoSrc.precinct_coverage);
+const counties = units('county');
+const W = 300, BBOX = { west: -117.32, east: -110.98, south: 41.93, north: 49.06 };   // same projection as scripts/build-maps.mjs
+const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+const H = Math.round((mercY(BBOX.north) - mercY(BBOX.south)) * (W / ((BBOX.east - BBOX.west) * Math.PI / 180)) * 10) / 10;
+const cfg = {
+  base: url(''), geo: url('geo/'), data: url('lookup/data/'), terrain: url('maps/lookup-terrain.webp'),
+  W, H, bbox: BBOX, coverage, counties: counties.map((c) => c.slug),
+};
+const examples = [
+  ['Idaho Statehouse', '700 W Jefferson St, Boise, ID 83702'],
+  ['Meridian City Hall', '33 E Broadway Ave, Meridian, ID 83642'],
+  ['Nampa City Hall', '411 3rd St S, Nampa, ID 83651'],
+];
+---
+<Base title="Find your districts" description="Type an Idaho address to see its precinct, county committee, legislative district, region and statewide Republican officials, with sources. Independent. Not an official party or state website." section="lookup">
+  <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Find your districts' }]} />
+  <div class="lk" data-lookup={JSON.stringify(cfg)}>
+    <section class="lk-hero" aria-labelledby="lk-h">
+      <p class="kicker">Find your party</p>
+      <h1 id="lk-h">Who represents you<br /> in the party?</h1>
+      <p class="lk-lede">Type a street address. We show the precinct, county, district and region it falls in, and the people who hold each seat.</p>
+      <form class="lk-form" data-lk-form role="search" aria-describedby="lk-privacy">
+        <label class="lk-field">
+          <span class="sr-only">Street address in Idaho</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          <input type="text" data-lk-q placeholder="Street address, city, ID" autocomplete="off" spellcheck="false" required maxlength="200" />
+        </label>
+        <button type="submit" class="lk-go" data-lk-go>
+          <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.2 12.2 16 16" stroke="currentColor" stroke-width="1.6"/></svg>
+          Look up
+        </button>
+      </form>
+      <div class="lk-try">
+        <span class="small">Try a landmark:</span>
+        {examples.map(([n, a]) => <button type="button" class="lk-chip" data-lk-example={a}>{n}</button>)}
+        <button type="button" class="lk-chip lk-chip--loc" data-lk-locate hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" stroke-width="1.6"/></svg>
+          Use my location
+        </button>
+      </div>
+      <p class="lk-privacy small" id="lk-privacy">
+        <strong>Your address stays with you.</strong> Your browser sends it straight to the U.S. Census Bureau's geocoder (and, only if that finds nothing, to OpenStreetMap's Nominatim) to get map coordinates. The Record never receives, stores or logs it. The page address you can share holds districts only, unless you choose to copy a link that includes the address.
+      </p>
+      <noscript><p class="lk-error">This lookup needs JavaScript. You can still <a href={url('counties/')}>browse counties</a> or the <a href={url('precincts/')}>precinct list</a>.</p></noscript>
+    </section>
+
+    <p class="lk-status small" role="status" aria-live="polite" data-lk-status></p>
+    <div class="lk-error" role="alert" data-lk-error hidden></div>
+
+    <section class="lk-results" data-lk-results hidden aria-labelledby="lk-res-h" tabindex="-1">
+      <div class="lk-res-head">
+        <div>
+          <h2 class="lk-lbl" id="lk-res-h">Your representation for</h2>
+          <p class="lk-addr" data-lk-addr></p>
+        </div>
+        <div class="lk-res-meta small">
+          <span>5 levels of the party</span>
+          <span>Records as of {fmtDate(m.as_of)}</span>
+          <div class="lk-share">
+            <button type="button" class="lk-chip" data-lk-share="districts">Copy link (districts only)</button>
+            <button type="button" class="lk-chip" data-lk-share="address" hidden>Copy link with address</button>
+          </div>
+        </div>
+      </div>
+      <div class="lk-notes" data-lk-notes></div>
+      <div class="lk-split">
+        <aside class="lk-mapcol" aria-label="Map of the result">
+          <div class="lk-mapbox" data-lk-mapbox>
+            <svg data-lk-map role="img" aria-labelledby="lk-map-t" xmlns="http://www.w3.org/2000/svg"><title id="lk-map-t">Map</title></svg>
+            <div class="lk-pinpop" data-lk-pinpop hidden></div>
+            <div class="lk-zoom">
+              <button type="button" data-lk-zoom="in" aria-label="Zoom in">+</button>
+              <button type="button" data-lk-zoom="out" aria-label="Zoom out">−</button>
+              <button type="button" data-lk-zoom="fit" aria-label="Fit to the district" title="Fit to the district">
+                <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              </button>
+              <button type="button" data-lk-zoom="state" aria-label="Show all of Idaho" title="Show all of Idaho">
+                <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 1.5h3.2l.4 3.4 1.6 2.4-.6 1.6 1.4 2.2 1.4-.4 1 2.6 2.1.2v3H5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="lk-key" data-lk-key>
+            <h3>Color key · matches the numbered rungs</h3>
+            <ol>
+              <li><span class="lk-nn">1</span><i class="lk-sw pc"></i><span>Precinct</span><small data-key="pc">Pin marks address</small></li>
+              <li><span class="lk-nn">2</span><i class="lk-sw co"></i><span>County</span><small data-key="co"></small></li>
+              <li><span class="lk-nn">3</span><i class="lk-sw ld"></i><span>Legislative district</span><small data-key="ld"></small></li>
+              <li><span class="lk-nn">4</span><i class="lk-sw rg"></i><span>Region</span><small data-key="rg"></small></li>
+              <li><span class="lk-nn">5</span><i class="lk-sw st"></i><span>State</span><small>Whole map</small></li>
+            </ol>
+            <p class="lk-key-extra"><i class="lk-sw nb"></i> Neighbouring legislative districts</p>
+          </div>
+          <p class="lk-mapcap">Boundaries simplified from Census TIGER/Line 2026 and the Idaho Secretary of State precinct layer. Terrain: CGIAR-CSI SRTM (NASA SRTM, public domain).</p>
+        </aside>
+        <ol class="lk-ladder" data-lk-ladder aria-label="Your party structure, from precinct to state"></ol>
+      </div>
+    </section>
+
+    <section class="lk-about" aria-labelledby="lk-about-h">
+      <h2 id="lk-about-h">How this lookup works</h2>
+      <div class="lk-about-grid">
+        <div>
+          <h3>Finding the address</h3>
+          <p class="small">Addresses are geocoded in your browser by the <a href="https://geocoding.geo.census.gov/geocoder/" rel="noopener">U.S. Census Bureau Geocoder</a> (public domain). If it finds no match, the page asks <a href="https://nominatim.openstreetmap.org/" rel="noopener">OpenStreetMap Nominatim</a> once, within its <a href="https://operations.osmfoundation.org/policies/nominatim/" rel="noopener">usage policy</a> (one request per search, no autocomplete). Nominatim results: data © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>, ODbL. "Use my location" uses your device's location, asks your permission first, and never leaves your browser.</p>
+          <p class="small">The point is matched to boundaries in your browser. Results near a line are flagged, and where the Census Geocoder reports its own districts the page compares them.</p>
+        </div>
+        <div>
+          <h3>Boundary data</h3>
+          <ul class="lk-src-list small">
+            {geoSrc.layers.map((l: any) => (
+              <li><strong>{l.layer}.</strong> <a href={l.url} rel="noopener">{l.title}</a>, {l.publisher}.{l.updated && ` Updated ${fmtDate(l.updated)}.`} Retrieved {fmtDate(l.retrieved)}. License: {l.license}</li>
+            ))}
+          </ul>
+          <p class="small">{geoSrc.note} Precinct polygons cover all {coverage.length} counties. A precinct shape is linked to a precinct record only when the names agree; otherwise the page says it is unmatched and links the county's precinct list.</p>
+        </div>
+        <div>
+          <h3>People and committees</h3>
+          <p class="small">Officers, precinct committee seats and legislators come from The Record's sourced files (as of {fmtDate(m.as_of)}). Each rung lists its own sources and as-of date. "No Republican legislator on record" means none of that district's seats is held by a Republican on record.</p>
+          <p class="small"><strong>Independent. Not an official party or state website.</strong> Confirm your precinct and districts with your <a href="https://voteidaho.gov/" rel="noopener">county clerk or VoteIdaho.gov</a> before relying on them.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../../scripts/lookup';
+</script>
