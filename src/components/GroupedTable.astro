@@ -1,0 +1,68 @@
+---
+// Grouped list: one collapsible <details> per group (county, office, …), each holding a normal table.
+// Works without JS (groups open natively, jump links are anchors). With JS: search auto-expands matching groups,
+// filters + deep links (?county=ada&status=vacant&q=…, #ada), sticky jump bar / select, CSV of visible rows.
+import type { Row } from './ListTable.astro';
+import { url } from '../lib/url';
+export interface Group { key: string; label: string; rows: Row[]; stat?: string; vacant?: number }
+interface Props {
+  id: string; caption: string; columns: { label: string }[]; groups: Group[];
+  groupFacet: { key: string; label: string }; facets?: { key: string; label: string }[];
+  noun?: string; groupNoun?: string; placeholder?: string; csvName?: string; open?: boolean;
+}
+const { id, caption, columns, groups, groupFacet, facets = [], noun = 'rows', groupNoun = 'groups', placeholder = 'Name or number…', csvName, open = false } = Astro.props;
+const norm = (s: string) => s.toLowerCase().replace(/^county-/, '').replace(/\s+county$/, '').replace(/[^a-z0-9]+/g, '');
+const gid = (g: Group) => `g-${norm(g.label)}`;
+const total = groups.reduce((n, g) => n + g.rows.length, 0);
+const letters = [...new Map(groups.map((g) => [g.label[0].toUpperCase(), g])).entries()];
+---
+<div data-grouped={id} id={id} data-noun={noun} data-group-noun={groupNoun} data-group-facet={groupFacet.key} data-csv={csvName ?? id}>
+  <div class="filters" hidden role="group" aria-label={`Filter ${caption}`}>
+    <label>Search<input type="search" placeholder={placeholder} aria-controls={`${id}-groups`} /></label>
+    <label>{groupFacet.label}<select data-facet={groupFacet.key} aria-controls={`${id}-groups`}><option value="">All</option></select></label>
+    {facets.map((f) => <label>{f.label}<select data-facet={f.key} aria-controls={`${id}-groups`}><option value="">All</option></select></label>)}
+    <button type="button" data-reset>Reset</button>
+    <button type="button" data-csv-btn>Download CSV</button>
+    <span class="count" data-count aria-live="polite">{total.toLocaleString('en-US')} {noun} in {groups.length} {groupNoun}</span>
+  </div>
+  <nav class="jump" aria-label={`Jump to a ${groupFacet.label.toLowerCase()}`}>
+    <label class="jump__sel">Jump to {groupFacet.label.toLowerCase()}
+      <select data-jump>
+        <option value="">Choose…</option>
+        {groups.map((g) => <option value={gid(g)}>{g.label} ({g.rows.length})</option>)}
+      </select>
+    </label>
+    <ul class="jump__az" aria-label="A to Z">
+      {letters.map(([l, g]) => <li><a href={`#${gid(g)}`}>{l}</a></li>)}
+    </ul>
+    <span class="jump__tools"><button type="button" data-expand>Expand all</button><button type="button" data-collapse>Collapse all</button></span>
+  </nav>
+  <div class="groups" id={`${id}-groups`}>
+    {groups.map((g) => (
+      <details class="grp" id={gid(g)} open={open} data-key={norm(g.label)} data-total={g.rows.length}>
+        <summary>
+          <span class="grp__name">{g.label}</span>
+          <span class="grp__stat" data-stat={g.stat ?? `${g.rows.length} ${noun}`}>{g.stat ?? `${g.rows.length} ${noun}`}</span>
+        </summary>
+        <div class="table-wrap">
+          <table class="stack">
+            <caption class="sr-only">{caption}: {g.label}</caption>
+            <thead><tr>{columns.map((c) => <th scope="col">{c.label}</th>)}</tr></thead>
+            <tbody>
+              {g.rows.map((r) => (
+                <tr {...Object.fromEntries(Object.entries({ ...(r.facets ?? {}), [groupFacet.key]: g.label }).map(([k, v]) => [`data-${k}`, v]))} data-text={r.text}>
+                  {r.cells.map((c, i) => (
+                    <td data-label={columns[i]?.label} data-sort={c.sort != null ? String(c.sort) : undefined} class:list={{ num: c.num, vacant: c.muted }}>
+                      {c.html ? <Fragment set:html={c.html} /> : c.href ? <a href={url(c.href)}>{c.text}</a> : c.text}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    ))}
+  </div>
+  <p class="grp-empty" hidden>No rows match. Try a different search or reset the filters.</p>
+</div>

@@ -91,8 +91,10 @@ if (u.region) facts.push({ label: 'Region', value: u.region.name, href: pathFor(
 if (u.parent && !u.region) facts.push({ label: 'Part of', value: u.parent.name, href: exists(u.parent.id) ? pathFor(u.parent.id, u.parent.type) : undefined });
 if (chairT) facts.push({ label: chairT.role_title, value: chairT.person_name ?? (chairT.status === 'vacant' ? 'Vacant' : 'Not recorded'), href: chairT.person_id && exists(chairT.person_id) ? pathFor(chairT.person_id) : undefined, nums: nums.get(chairT.id), asOf: chairT.as_of });
 if (u.counties?.length) facts.push({ label: 'Counties', value: String(u.counties.length) });
-facts.push({ label: 'Seats on record', value: `${u.counts.named} named / ${u.counts.seats}` });
-if (u.counts.vacant || u.counts.unknown) facts.push({ label: 'Vacant · unknown', value: `${u.counts.vacant} · ${u.counts.unknown}` });
+const isCounty = u.unit_type === 'county';
+facts.push({ label: isCounty ? 'Officer seats on record' : 'Seats on record', value: `${u.counts.named} named / ${u.counts.seats}` });
+if (u.counts.vacant || u.counts.unknown) facts.push({ label: isCounty ? 'Officers vacant · unknown' : 'Vacant · unknown', value: `${u.counts.vacant} · ${u.counts.unknown}` });
+if (isCounty && (u.precinct_terms ?? []).length) { const pt = u.precinct_terms ?? []; facts.push({ label: 'Precinct seats', value: `${u.counts.precincts ?? pt.length} · ${pt.filter((t) => t.person_id).length} named · ${pt.filter((t) => t.status === 'vacant').length} vacant` }); }
 facts.push({ label: 'As of', value: fmtDate(u.as_of) });
 
 const mono = u.unit_type === 'region' ? (u.name.replace('Region ', '')) : u.unit_type === 'legislative_district' ? String(u.number ?? '') :

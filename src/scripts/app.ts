@@ -114,6 +114,102 @@ if (secs.length && 'IntersectionObserver' in window) {
   secs.forEach((s) => io.observe(s));
 }
 
+
+/* ---------- grouped lists (collapsible groups + jump + deep links) ---------- */
+document.querySelectorAll<HTMLElement>('[data-grouped]').forEach((wrap) => {
+  const gnorm = (s: string) => s.toLowerCase().replace(/^g-/, '').replace(/^county-/, '').replace(/\s+county$/, '').replace(/[^a-z0-9]+/g, '');
+  const filters = wrap.querySelector<HTMLElement>('.filters')!;
+  filters.hidden = false;
+  const q = filters.querySelector<HTMLInputElement>('input[type="search"]')!;
+  const selects = [...filters.querySelectorAll<HTMLSelectElement>('select')];
+  const gfKey = wrap.dataset.groupFacet!;
+  const groups = [...wrap.querySelectorAll<HTMLDetailsElement>('details.grp')];
+  const rowsOf = (g: HTMLElement) => [...g.querySelectorAll<HTMLTableRowElement>('tbody tr')];
+  const allRows = groups.flatMap(rowsOf);
+  const countEl = wrap.querySelector<HTMLElement>('[data-count]')!;
+  const empty = wrap.querySelector<HTMLElement>('.grp-empty')!;
+  const noun = wrap.dataset.noun!, gnoun = wrap.dataset.groupNoun!;
+  const jump = wrap.querySelector<HTMLSelectElement>('[data-jump]')!;
+  // options for each facet
+  selects.forEach((sel) => {
+    const key = sel.dataset.facet!;
+    const vals = key === gfKey ? groups.map((g) => rowsOf(g)[0]?.dataset[key] ?? '').filter(Boolean) : [...new Set(allRows.map((r) => r.dataset[key] ?? '').filter(Boolean))].sort(naturalCompare);
+    vals.forEach((v) => sel.add(new Option(v, v)));
+  });
+  const setSel = (sel: HTMLSelectElement, raw: string | null) => {
+    if (!raw) return;
+    const n = gnorm(raw);
+    const o = [...sel.options].find((x) => x.value && gnorm(x.value) === n);
+    if (o) sel.value = o.value;
+  };
+  const params = new URLSearchParams(location.search);
+  selects.forEach((sel) => setSel(sel, params.get(sel.dataset.facet!)));
+  if (params.get('q')) q.value = params.get('q')!;
+  const hashKey = location.hash.length > 1 ? gnorm(decodeURIComponent(location.hash.slice(1))) : '';
+  const autoOpened = new Set<HTMLDetailsElement>();
+  const apply = (opts: { fromHash?: string } = {}) => {
+    const text = q.value.trim().toLowerCase();
+    const sels = selects.filter((s) => s.value);
+    const active = !!text || sels.length > 0;
+    let shown = 0, gshown = 0;
+    groups.forEach((g) => {
+      let n = 0;
+      rowsOf(g).forEach((r) => {
+        const ok = (!text || (r.dataset.text ?? r.textContent ?? '').toLowerCase().includes(text)) && sels.every((s) => r.dataset[s.dataset.facet!] === s.value);
+        r.hidden = !ok; if (ok) n++;
+      });
+      g.hidden = active && n === 0;
+      const stat = g.querySelector<HTMLElement>('.grp__stat')!;
+      stat.textContent = active ? `${n} of ${g.dataset.total} match` : stat.dataset.stat!;
+      if (n) { shown += n; gshown++; }
+      // auto-expand while searching, or when a single group is chosen; undo our own expansion when the filter clears
+      const want = (!!text && n > 0) || (!!sels.find((s) => s.dataset.facet === gfKey) && n > 0);
+      if (want && !g.open) { g.open = true; autoOpened.add(g); }
+      else if (!want && autoOpened.has(g)) { g.open = false; autoOpened.delete(g); }
+    });
+    countEl.textContent = active ? `${shown.toLocaleString('en-US')} ${shown === 1 ? 'match' : 'matches'} in ${gshown} ${gshown === 1 ? gnoun.replace(/ies$/, "y").replace(/s$/, "") : gnoun}` : `${allRows.length.toLocaleString('en-US')} ${noun} in ${groups.length} ${gnoun}`;
+    empty.hidden = shown > 0;
+    if (!opts.fromHash) {
+      const p = new URLSearchParams(location.search);
+      selects.forEach((s) => (s.value ? p.set(s.dataset.facet!, gnorm(s.dataset.facet === gfKey ? s.value : s.value) || s.value) : p.delete(s.dataset.facet!)));
+      text ? p.set('q', text) : p.delete('q');
+      const qs = p.toString();
+      history.replaceState(null, '', qs ? `?${qs}${location.hash}` : location.pathname + location.hash);
+    }
+  };
+  const openGroup = (id: string) => {
+    const g = groups.find((x) => x.id === id) ?? groups.find((x) => x.dataset.key === gnorm(id));
+    if (!g) return;
+    if (g.hidden) { selects.forEach((s) => { if (s.dataset.facet === gfKey) s.value = ''; }); apply(); }
+    g.open = true;
+    g.scrollIntoView({ block: 'start' });
+    g.querySelector('summary')?.focus({ preventScroll: true });
+    jump.value = g.id;
+  };
+  q.addEventListener('input', () => apply());
+  selects.forEach((s) => s.addEventListener('change', () => apply()));
+  jump.addEventListener('change', () => { if (jump.value) { history.replaceState(null, '', `#${jump.value}`); openGroup(jump.value); } });
+  wrap.querySelectorAll<HTMLAnchorElement>('.jump__az a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', a.hash); openGroup(a.hash.slice(1)); }));
+  wrap.querySelector('[data-expand]')?.addEventListener('click', () => groups.forEach((g) => { if (!g.hidden) g.open = true; }));
+  wrap.querySelector('[data-collapse]')?.addEventListener('click', () => groups.forEach((g) => (g.open = false)));
+  filters.querySelector('[data-reset]')?.addEventListener('click', () => { q.value = ''; selects.forEach((s) => (s.value = '')); apply(); });
+  filters.querySelector('[data-csv-btn]')?.addEventListener('click', () => {
+    const cell = (c: HTMLElement) => `"${(c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""')}"`;
+    const heads = [...groups[0].querySelectorAll('thead th')] as HTMLElement[];
+    const gl = selects.find((s) => s.dataset.facet === gfKey)?.closest('label')?.firstChild?.textContent ?? 'Group';
+    const body: string[] = [];
+    groups.forEach((g) => rowsOf(g).filter((r) => !r.hidden).forEach((r) => body.push([`"${(r.dataset[gfKey] ?? '').replace(/"/g, '""')}"`, ...[...r.cells].map(cell)].join(','))));
+    const blob = new Blob(['\ufeff' + [[`"${gl}"`, ...heads.map(cell)].join(','), ...body].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    const qs = new URLSearchParams(location.search).toString().replace(/[^a-z0-9=&+-]+/gi, '').replace(/[=&]/g, '-');
+    a.download = `${wrap.dataset.csv}${qs ? '-' + qs : ''}.csv`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  apply({ fromHash: '' });
+  if (hashKey) openGroup(groups.find((g) => g.dataset.key === hashKey)?.id ?? '');
+  window.addEventListener('hashchange', () => { if (location.hash.length > 1) openGroup(decodeURIComponent(location.hash.slice(1))); });
+});
+
 /* ---------- sortable + filterable tables ---------- */
 document.querySelectorAll<HTMLElement>('[data-table]').forEach((wrap) => {
   const table = wrap.querySelector('table')!;

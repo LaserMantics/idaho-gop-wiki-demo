@@ -1,33 +1,44 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import ListTable from '../../components/ListTable.astro';
+import GroupedTable, { type Group } from '../../components/GroupedTable.astro';
 import { units, pathFor, exists } from '../../lib/data';
 import { fmtDate, statusLabel } from '../../lib/format';
 import { naturalCompare } from '../../lib/natural';
 const ps = units('precinct').sort((a, b) => naturalCompare(a.parent?.name ?? '', b.parent?.name ?? '') || naturalCompare(a.name, b.name));
 const named = ps.reduce((n, p) => n + p.terms.filter((t) => t.person_id).length, 0);
+const vacantTotal = ps.filter((p) => p.terms[0]?.status === 'vacant').length;
+const byCounty = new Map<string, typeof ps>();
+ps.forEach((p) => { const k = p.parent?.name ?? 'No county'; byCounty.set(k, [...(byCounty.get(k) ?? []), p]); });
+const groups: Group[] = [...byCounty.entries()].map(([county, list]) => {
+  const nm = list.filter((p) => p.terms.some((t) => t.person_id)).length;
+  const vc = list.filter((p) => p.terms[0]?.status === 'vacant').length;
+  return {
+    key: county, label: county,
+    stat: `${list.length} seats · ${nm} named · ${vc} vacant`,
+    rows: list.map((p) => { const t = p.terms[0]; return {
+      facets: { status: t ? (statusLabel[t.status] ?? t.status) : 'No seat on record' },
+      text: [p.name, t?.person_name].filter(Boolean).join(' '),
+      cells: [
+        { text: p.name.replace(/^.*?,\s*/, ''), href: pathFor(p.id, 'precinct') },
+        t?.person_id && exists(t.person_id) ? { text: t.person_name ?? '', href: pathFor(t.person_id) } : { text: t?.status === 'vacant' ? 'Vacant' : 'Not recorded', muted: true },
+        { text: t ? (statusLabel[t.status] ?? t.status) : '—' },
+        { text: fmtDate(p.as_of) },
+      ] }; }),
+  };
+});
 ---
-<Base title="Precincts" section="counties" description={`All ${ps.length} precinct committee seats on record, filterable by county and status, with sources and as-of dates.`}>
+<Base title="Precincts" section="counties" description={`All ${ps.length} precinct committee seats on record, grouped by county and filterable by status, with sources and as-of dates.`}>
   <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Counties', href: 'counties/' }, { label: 'Precincts' }]} />
   <section class="hero" style="padding-bottom:0">
     <p class="kicker">Precinct committee</p>
     <h1>Precincts</h1>
-    <p class="lede">{ps.length.toLocaleString('en-US')} precincts on record, {named.toLocaleString('en-US')} with a named committee member. Filter by county, or type a precinct number.</p>
+    <p class="lede">{ps.length.toLocaleString('en-US')} precincts on record, {named.toLocaleString('en-US')} with a named committee member and {vacantTotal} listed vacant. Open a county, or search for a precinct number or name.</p>
+    <p class="section-note">Deep links work: <code>?county=ada&amp;status=vacant</code> opens one county's vacant seats.</p>
   </section>
   <div class="prose wide">
-    <ListTable id="precincts-index" caption="Precinct committee seats" placeholder="Precinct number or name"
-      facets={[{ key: 'county', label: 'County' }, { key: 'status', label: 'Status' }]}
-      columns={[{ label: 'Precinct' }, { label: 'County' }, { label: 'Committee member' }, { label: 'Status' }, { label: 'As of' }]}
-      rows={ps.map((p) => { const t = p.terms[0]; return {
-        facets: { county: p.parent?.name ?? '', status: t ? (statusLabel[t.status] ?? t.status) : 'No seat on record' },
-        text: [p.name, t?.person_name].filter(Boolean).join(' '),
-        cells: [
-          { text: p.name.replace(/^.*?,\s*/, ''), href: pathFor(p.id, 'precinct') },
-          p.parent && exists(p.parent.id) ? { text: p.parent.name, href: pathFor(p.parent.id, 'county') } : { text: '—' },
-          t?.person_id && exists(t.person_id) ? { text: t.person_name ?? '', href: pathFor(t.person_id) } : { text: t?.status === 'vacant' ? 'Vacant' : 'Not recorded', muted: true, sort: '~' },
-          { text: t ? (statusLabel[t.status] ?? t.status) : '—' },
-          { text: fmtDate(p.as_of), sort: p.as_of ?? '' },
-        ] }; })} />
+    <GroupedTable id="precincts-index" caption="Precinct committee seats" groups={groups} groupFacet={{ key: 'county', label: 'County' }}
+      facets={[{ key: 'status', label: 'Status' }]} noun="precinct seats" groupNoun="counties" placeholder="Precinct number, name, or committeeman" csvName="precincts"
+      columns={[{ label: 'Precinct' }, { label: 'Committee member' }, { label: 'Status' }, { label: 'As of' }]} />
   </div>
 </Base>

@@ -4,14 +4,16 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ListTable from '../../components/ListTable.astro';
 import { units, pathFor } from '../../lib/data';
 import { unitTypeLabel, fmtDate } from '../../lib/format';
-const os = units(['state_party', 'executive_committee', 'auxiliary', 'auxiliary_chapter', 'precinct']).sort((a, b) => (a.unit_type === 'state_party' ? -1 : 0) - (b.unit_type === 'state_party' ? -1 : 0) || a.name.localeCompare(b.name));
+import { url } from '../../lib/url';
+const os = units(['state_party', 'executive_committee', 'auxiliary', 'auxiliary_chapter']).sort((a, b) => (a.unit_type === 'state_party' ? -1 : 0) - (b.unit_type === 'state_party' ? -1 : 0) || a.name.localeCompare(b.name));
+const pc = units('precinct').length.toLocaleString('en-US');
 ---
 <Base title="Party & auxiliaries" section="organizations" description="The Idaho Republican Party, its committees, donor clubs, and auxiliary organizations and chapters.">
   <Breadcrumbs items={[{ label: 'Portal', href: '' }, { label: 'Party & auxiliaries' }]} />
   <section class="hero" style="padding-bottom:0">
     <p class="kicker">Committees &amp; auxiliaries</p>
     <h1>Party &amp; auxiliaries</h1>
-    <p class="lede">The state party, donor clubs, and auxiliary organizations such as Young Republicans, College Republicans, and Republican Women chapters.</p>
+    <p class="lede">The state party, donor clubs, and auxiliary organizations such as Young Republicans, College Republicans, and Republican Women chapters. The {pc} precinct committee seats are listed by county on the <a href={url('precincts/')}>Precincts</a> page.</p>
   </section>
   <div class="prose wide">
     <ListTable id="orgs-index" caption="Organizations" facets={[{ key: 'type', label: 'Type' }]}
